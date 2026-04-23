@@ -1,0 +1,31 @@
+kind = "data-app"
+previewPath = "/"
+title = "Best/Worst Returns"
+version = "1.0.0"
+id = "artifacts/best-worst-returns"
+router = "path"
+
+[[integratedSkills]]
+name = "data-visualization"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 23450
+
+[services.development]
+run = "pnpm --filter @workspace/best-worst-returns run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/best-worst-returns", "run", "build" ]
+publicDir = "artifacts/best-worst-returns/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "23450"
+BASE_PATH = "/"

@@ -8,3 +8,34 @@
 export interface HealthStatus {
   status: string;
 }
+
+export interface AssetClass {
+  key: string;
+  /** Short display name */
+  name: string;
+  /** Long display name */
+  fullName: string;
+  ticker: string;
+  /** Hex color used to identify this asset class */
+  color: string;
+}
+
+export interface YearReturn {
+  assetKey: string;
+  /** Total annual return in percent (e.g. 12.34) */
+  returnPct: number;
+}
+
+export interface YearData {
+  year: number;
+  /** True if this year is in progress (year-to-date) */
+  partial: boolean;
+  /** Asset classes ranked from best to worst for the year */
+  ranked: YearReturn[];
+}
+
+export interface AnnualReturnsResponse {
+  generatedAt: string;
+  assetClasses: AssetClass[];
+  years: YearData[];
+}

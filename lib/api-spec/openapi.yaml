@@ -10,6 +10,8 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: returns
+    description: Annual asset class returns
 paths:
   /healthz:
     get:
@@ -24,6 +26,19 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /returns/annual:
+    get:
+      operationId: getAnnualReturns
+      tags: [returns]
+      summary: Get annual returns by asset class
+      description: Returns annual percentage returns for broad market indices, ranked best to worst per year.
+      responses:
+        "200":
+          description: Annual returns data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnnualReturnsResponse"
 components:
   schemas:
     HealthStatus:
@@ -33,4 +48,58 @@ components:
           type: string
       required:
         - status
-
+    AssetClass:
+      type: object
+      properties:
+        key:
+          type: string
+        name:
+          type: string
+          description: Short display name
+        fullName:
+          type: string
+          description: Long display name
+        ticker:
+          type: string
+        color:
+          type: string
+          description: Hex color used to identify this asset class
+      required: [key, name, fullName, ticker, color]
+    YearReturn:
+      type: object
+      properties:
+        assetKey:
+          type: string
+        returnPct:
+          type: number
+          description: Total annual return in percent (e.g. 12.34)
+      required: [assetKey, returnPct]
+    YearData:
+      type: object
+      properties:
+        year:
+          type: integer
+        partial:
+          type: boolean
+          description: True if this year is in progress (year-to-date)
+        ranked:
+          type: array
+          description: Asset classes ranked from best to worst for the year
+          items:
+            $ref: "#/components/schemas/YearReturn"
+      required: [year, partial, ranked]
+    AnnualReturnsResponse:
+      type: object
+      properties:
+        generatedAt:
+          type: string
+          format: date-time
+        assetClasses:
+          type: array
+          items:
+            $ref: "#/components/schemas/AssetClass"
+        years:
+          type: array
+          items:
+            $ref: "#/components/schemas/YearData"
+      required: [generatedAt, assetClasses, years]
