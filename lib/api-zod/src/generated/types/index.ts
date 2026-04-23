@@ -6,8 +6,8 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export * from "./annualReturnsResponse";
-export * from "./assetClass";
 export * from "./healthStatus";
-export * from "./yearData";
-export * from "./yearReturn";
+export * from "./holdingPeriodCell";
+export * from "./holdingPeriodReturnsResponse";
+export * from "./holdingPeriodRow";
+export * from "./portfolioMix";

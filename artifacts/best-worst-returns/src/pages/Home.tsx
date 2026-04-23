@@ -1,478 +1,278 @@
-import { useGetAnnualReturns } from "@workspace/api-client-react";
-import { Skeleton } from "@/components/ui/skeleton";
+import { useMemo } from "react";
+import { useGetHoldingPeriodReturns } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
-import { Printer, TrendingUp, TrendingDown } from "lucide-react";
-import { useMemo, useState } from "react";
+import { Printer, RefreshCw } from "lucide-react";
+const logoUrl = `${import.meta.env.BASE_URL}logo.jpeg`;
 
-type AssetClass = {
+type Cell = {
+  portfolioKey: string;
+  best: number;
+  average: number;
+  worst: number;
+  sampleCount: number;
+};
+
+type Row = { years: number; cells: Cell[] };
+
+type Portfolio = {
   key: string;
   name: string;
-  fullName: string;
-  ticker: string;
-  color: string;
+  cashWeight: number;
+  bondsWeight: number;
+  stocksWeight: number;
 };
 
-type YearReturn = { assetKey: string; returnPct: number };
-
-type YearData = {
-  year: number;
-  partial: boolean;
-  ranked: YearReturn[];
+const fmt = (n: number) => {
+  const s = n.toFixed(1);
+  return n > 0 ? s : s;
 };
 
-function fmtPct(n: number) {
-  const sign = n > 0 ? "+" : "";
-  return `${sign}${n.toFixed(1)}%`;
+function PieChart({ p, size = 64 }: { p: Portfolio; size?: number }) {
+  const slices = [
+    { value: p.cashWeight, color: "#cbd5e1" }, // light slate (cash)
+    { value: p.bondsWeight, color: "#7891b8" }, // medium slate-blue (bonds)
+    { value: p.stocksWeight, color: "#2d4a73" }, // dark navy (stocks)
+  ];
+  const cx = size / 2;
+  const cy = size / 2;
+  const r = size / 2 - 1;
+  let acc = -Math.PI / 2;
+  const paths: string[] = [];
+
+  const nonZero = slices.filter((s) => s.value > 0);
+  if (nonZero.length === 1) {
+    return (
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+        <circle cx={cx} cy={cy} r={r} fill={nonZero[0]!.color} />
+      </svg>
+    );
+  }
+
+  return (
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+      {slices.map((s, i) => {
+        if (s.value === 0) return null;
+        const angle = s.value * Math.PI * 2;
+        const x1 = cx + r * Math.cos(acc);
+        const y1 = cy + r * Math.sin(acc);
+        const x2 = cx + r * Math.cos(acc + angle);
+        const y2 = cy + r * Math.sin(acc + angle);
+        const large = angle > Math.PI ? 1 : 0;
+        const d = `M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${large} 1 ${x2} ${y2} Z`;
+        acc += angle;
+        paths.push(d);
+        return <path key={i} d={d} fill={s.color} />;
+      })}
+    </svg>
+  );
+}
+
+function pct(x: number) {
+  return `${Math.round(x * 100)}%`;
 }
 
 export default function Home() {
-  const { data, isLoading, isError, refetch, isFetching } =
-    useGetAnnualReturns();
-  const [hoverKey, setHoverKey] = useState<string | null>(null);
+  const { data, isLoading, error, refetch, isFetching } =
+    useGetHoldingPeriodReturns({
+      query: { staleTime: 1000 * 60 * 60 },
+    });
 
-  const sorted = useMemo(() => {
-    if (!data) return null;
-    const years = [...data.years].sort((a, b) => a.year - b.year);
-    return { ...data, years };
+  const portfolios = (data?.portfolios ?? []) as Portfolio[];
+  const rows = (data?.rows ?? []) as Row[];
+
+  const subtitle = useMemo(() => {
+    if (!data) return "";
+    return `Investment Holding Periods from January ${data.startYear} – December ${data.endYear}`;
   }, [data]);
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <div className="mx-auto max-w-[1280px] px-6 py-10 print:py-4 print:px-2">
-        <Header
-          generatedAt={data?.generatedAt}
-          onRefresh={() => refetch()}
-          refreshing={isFetching}
-        />
-
-        {isLoading && <LoadingState />}
-        {isError && <ErrorState onRetry={() => refetch()} />}
-
-        {sorted && (
-          <>
-            <PeriodicTable
-              assetClasses={sorted.assetClasses}
-              years={sorted.years}
-              hoverKey={hoverKey}
-              setHoverKey={setHoverKey}
-            />
-            <Legend
-              assetClasses={sorted.assetClasses}
-              hoverKey={hoverKey}
-              setHoverKey={setHoverKey}
-            />
-            <Insights years={sorted.years} assetClasses={sorted.assetClasses} />
-          </>
-        )}
-
-        <Footer />
-      </div>
-    </div>
-  );
-}
-
-function Header({
-  generatedAt,
-  onRefresh,
-  refreshing,
-}: {
-  generatedAt?: string;
-  onRefresh: () => void;
-  refreshing: boolean;
-}) {
-  const generatedDate = generatedAt
-    ? new Date(generatedAt).toLocaleDateString(undefined, {
-        year: "numeric",
-        month: "long",
-        day: "numeric",
-      })
-    : null;
-
-  return (
-    <header className="mb-8 flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-end sm:justify-between print-break-inside-avoid">
-      <div>
-        <div className="text-xs font-semibold uppercase tracking-[0.2em] text-accent">
-          Modern Cents
-        </div>
-        <h1 className="mt-2 font-serif text-4xl font-semibold leading-tight text-primary sm:text-5xl">
-          Best & Worst Returns by Year
-        </h1>
-        <p className="mt-3 max-w-2xl text-sm text-muted-foreground">
-          Annual total returns for major broad-market indices, ranked best to
-          worst each year. Auto-updated from live market data.
-        </p>
-      </div>
-      <div className="flex items-center gap-3 no-print">
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={onRefresh}
-          disabled={refreshing}
-        >
-          {refreshing ? "Refreshing…" : "Refresh data"}
-        </Button>
-        <Button size="sm" onClick={() => window.print()}>
-          <Printer className="mr-2 h-4 w-4" />
-          Print
-        </Button>
-        {generatedDate && (
-          <span className="hidden text-xs text-muted-foreground md:inline">
-            Updated {generatedDate}
-          </span>
-        )}
-      </div>
-    </header>
-  );
-}
-
-function LoadingState() {
-  return (
-    <div className="space-y-3">
-      <Skeleton className="h-10 w-full" />
-      {Array.from({ length: 7 }).map((_, i) => (
-        <Skeleton key={i} className="h-14 w-full" />
-      ))}
-    </div>
-  );
-}
-
-function ErrorState({ onRetry }: { onRetry: () => void }) {
-  return (
-    <div className="flex flex-col items-center justify-center gap-4 rounded-lg border border-destructive/30 bg-destructive/5 p-12 text-center">
-      <div className="text-lg font-semibold text-destructive">
-        Couldn't load market data
-      </div>
-      <p className="max-w-md text-sm text-muted-foreground">
-        We couldn't fetch the latest annual returns. This usually means the
-        market data service is temporarily unavailable.
-      </p>
-      <Button onClick={onRetry}>Try again</Button>
-    </div>
-  );
-}
-
-function PeriodicTable({
-  assetClasses,
-  years,
-  hoverKey,
-  setHoverKey,
-}: {
-  assetClasses: AssetClass[];
-  years: YearData[];
-  hoverKey: string | null;
-  setHoverKey: (k: string | null) => void;
-}) {
-  const colorMap = useMemo(
-    () => new Map(assetClasses.map((a) => [a.key, a])),
-    [assetClasses],
-  );
-  const maxRows = Math.max(...years.map((y) => y.ranked.length));
-
-  return (
-    <div className="print-break-inside-avoid">
-      <div className="overflow-x-auto rounded-lg border border-border bg-card shadow-sm">
-        <div
-          className="grid"
-          style={{
-            gridTemplateColumns: `auto repeat(${years.length}, minmax(96px, 1fr))`,
-          }}
-        >
-          {/* Header row */}
-          <div className="sticky left-0 z-10 flex items-center justify-end bg-card px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-            Rank
-          </div>
-          {years.map((y) => (
-            <div
-              key={y.year}
-              className="border-l border-border bg-secondary px-2 py-2 text-center text-sm font-semibold text-primary"
-            >
-              {y.year}
-              {y.partial && (
-                <span className="ml-1 text-[10px] font-normal text-muted-foreground">
-                  YTD
-                </span>
-              )}
-            </div>
-          ))}
-
-          {/* Body rows: each row is one rank position (1 = best) across all years */}
-          {Array.from({ length: maxRows }).map((_, rankIdx) => (
-            <RankRow
-              key={rankIdx}
-              rankIdx={rankIdx}
-              years={years}
-              colorMap={colorMap}
-              hoverKey={hoverKey}
-              setHoverKey={setHoverKey}
-              isFirst={rankIdx === 0}
-              isLast={rankIdx === maxRows - 1}
-            />
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function RankRow({
-  rankIdx,
-  years,
-  colorMap,
-  hoverKey,
-  setHoverKey,
-  isFirst,
-  isLast,
-}: {
-  rankIdx: number;
-  years: YearData[];
-  colorMap: Map<string, AssetClass>;
-  hoverKey: string | null;
-  setHoverKey: (k: string | null) => void;
-  isFirst: boolean;
-  isLast: boolean;
-}) {
-  const label = isFirst ? "Best" : isLast ? "Worst" : `${rankIdx + 1}`;
-  const Icon = isFirst ? TrendingUp : isLast ? TrendingDown : null;
-
-  return (
-    <>
-      <div className="sticky left-0 z-10 flex items-center justify-end gap-1.5 border-t border-border bg-card px-3 py-1 text-xs font-medium text-muted-foreground">
-        {Icon && <Icon className="h-3.5 w-3.5" />}
-        {label}
-      </div>
-      {years.map((y) => {
-        const cell = y.ranked[rankIdx];
-        if (!cell) {
-          return (
-            <div
-              key={y.year}
-              className="border-l border-t border-border bg-muted/40"
-            />
-          );
-        }
-        const asset = colorMap.get(cell.assetKey);
-        if (!asset) return null;
-        const dimmed = hoverKey !== null && hoverKey !== cell.assetKey;
-        return (
-          <Tooltip key={y.year}>
-            <TooltipTrigger asChild>
-              <button
-                onMouseEnter={() => setHoverKey(cell.assetKey)}
-                onMouseLeave={() => setHoverKey(null)}
-                onFocus={() => setHoverKey(cell.assetKey)}
-                onBlur={() => setHoverKey(null)}
-                className="group relative flex h-14 flex-col items-center justify-center border-l border-t border-border px-1 text-center transition-opacity"
-                style={{
-                  backgroundColor: asset.color,
-                  color: "#fff",
-                  opacity: dimmed ? 0.18 : 1,
-                }}
-                aria-label={`${asset.name} ${y.year}: ${fmtPct(cell.returnPct)}`}
-              >
-                <span className="text-[10px] font-medium leading-tight opacity-90 line-clamp-2">
-                  {asset.name}
-                </span>
-                <span className="text-sm font-semibold tabular-nums leading-tight">
-                  {fmtPct(cell.returnPct)}
-                </span>
-              </button>
-            </TooltipTrigger>
-            <TooltipContent side="top">
-              <div className="text-xs">
-                <div className="font-semibold">{asset.fullName}</div>
-                <div className="text-muted-foreground">
-                  {y.year}
-                  {y.partial ? " (YTD)" : ""} · Rank #{rankIdx + 1}
-                </div>
-                <div className="mt-1 text-base font-semibold tabular-nums">
-                  {fmtPct(cell.returnPct)}
-                </div>
-              </div>
-            </TooltipContent>
-          </Tooltip>
-        );
-      })}
-    </>
-  );
-}
-
-function Legend({
-  assetClasses,
-  hoverKey,
-  setHoverKey,
-}: {
-  assetClasses: AssetClass[];
-  hoverKey: string | null;
-  setHoverKey: (k: string | null) => void;
-}) {
-  return (
-    <div className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 print-break-inside-avoid">
-      {assetClasses.map((a) => {
-        const dimmed = hoverKey !== null && hoverKey !== a.key;
-        return (
-          <button
-            key={a.key}
-            onMouseEnter={() => setHoverKey(a.key)}
-            onMouseLeave={() => setHoverKey(null)}
-            onFocus={() => setHoverKey(a.key)}
-            onBlur={() => setHoverKey(null)}
-            className="flex items-start gap-2 rounded-md border border-border bg-card px-3 py-2 text-left transition-opacity hover:bg-secondary/60"
-            style={{ opacity: dimmed ? 0.4 : 1 }}
+      <div className="mx-auto max-w-[820px] px-6 py-8 print:py-2 print:px-4 print:max-w-none">
+        {/* Toolbar */}
+        <div className="no-print flex justify-end gap-2 mb-4">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => refetch()}
+            disabled={isFetching}
+            data-testid="button-refresh"
           >
-            <span
-              className="mt-1 h-3 w-3 flex-shrink-0 rounded-sm"
-              style={{ backgroundColor: a.color }}
+            <RefreshCw
+              className={`h-4 w-4 mr-1 ${isFetching ? "animate-spin" : ""}`}
             />
-            <div className="min-w-0">
-              <div className="text-sm font-semibold text-foreground">
-                {a.name}
-              </div>
-              <div className="text-[11px] text-muted-foreground line-clamp-1">
-                {a.fullName}
-              </div>
-            </div>
-          </button>
-        );
-      })}
-    </div>
-  );
-}
+            Refresh
+          </Button>
+          <Button
+            size="sm"
+            onClick={() => window.print()}
+            data-testid="button-print"
+          >
+            <Printer className="h-4 w-4 mr-1" />
+            Print
+          </Button>
+        </div>
 
-function Insights({
-  years,
-  assetClasses,
-}: {
-  years: YearData[];
-  assetClasses: AssetClass[];
-}) {
-  const colorMap = useMemo(
-    () => new Map(assetClasses.map((a) => [a.key, a])),
-    [assetClasses],
-  );
-  // Count first-place finishes per asset class (excluding partial year)
-  const completeYears = years.filter((y) => !y.partial);
-  const firstCounts = new Map<string, number>();
-  const lastCounts = new Map<string, number>();
-  for (const y of completeYears) {
-    if (y.ranked.length === 0) continue;
-    const top = y.ranked[0];
-    const bottom = y.ranked[y.ranked.length - 1];
-    if (top) firstCounts.set(top.assetKey, (firstCounts.get(top.assetKey) ?? 0) + 1);
-    if (bottom) lastCounts.set(bottom.assetKey, (lastCounts.get(bottom.assetKey) ?? 0) + 1);
-  }
-  const sortedFirst = [...firstCounts.entries()].sort((a, b) => b[1] - a[1]);
-  const sortedLast = [...lastCounts.entries()].sort((a, b) => b[1] - a[1]);
+        {/* Header */}
+        <header className="flex items-center gap-4 mb-2 print-break-inside-avoid">
+          <img
+            src={logoUrl}
+            alt="Modern Cents"
+            className="h-12 w-12 rounded-md object-cover shrink-0"
+          />
+          <div>
+            <h1 className="text-3xl font-semibold tracking-tight leading-tight text-primary">
+              Best, Worst and Average Returns
+            </h1>
+            <p className="text-sm text-muted-foreground mt-1">{subtitle}</p>
+          </div>
+        </header>
 
-  const firstYear = completeYears[0]?.year;
-  const lastYear = completeYears[completeYears.length - 1]?.year;
-
-  return (
-    <section className="mt-10 grid gap-4 md:grid-cols-2 print-break-inside-avoid">
-      <InsightCard
-        title="Most #1 finishes"
-        subtitle={
-          firstYear && lastYear ? `${firstYear}–${lastYear}` : undefined
-        }
-      >
-        <ol className="space-y-1.5 text-sm">
-          {sortedFirst.slice(0, 4).map(([key, count]) => {
-            const a = colorMap.get(key);
-            if (!a) return null;
-            return (
-              <li key={key} className="flex items-center gap-2">
-                <span
-                  className="h-3 w-3 rounded-sm"
-                  style={{ backgroundColor: a.color }}
-                />
-                <span className="flex-1 font-medium">{a.name}</span>
-                <span className="tabular-nums text-muted-foreground">
-                  {count}×
-                </span>
-              </li>
-            );
-          })}
-        </ol>
-      </InsightCard>
-      <InsightCard
-        title="Most last-place finishes"
-        subtitle={
-          firstYear && lastYear ? `${firstYear}–${lastYear}` : undefined
-        }
-      >
-        <ol className="space-y-1.5 text-sm">
-          {sortedLast.slice(0, 4).map(([key, count]) => {
-            const a = colorMap.get(key);
-            if (!a) return null;
-            return (
-              <li key={key} className="flex items-center gap-2">
-                <span
-                  className="h-3 w-3 rounded-sm"
-                  style={{ backgroundColor: a.color }}
-                />
-                <span className="flex-1 font-medium">{a.name}</span>
-                <span className="tabular-nums text-muted-foreground">
-                  {count}×
-                </span>
-              </li>
-            );
-          })}
-        </ol>
-      </InsightCard>
-    </section>
-  );
-}
-
-function InsightCard({
-  title,
-  subtitle,
-  children,
-}: {
-  title: string;
-  subtitle?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="rounded-lg border border-border bg-card p-5 shadow-sm">
-      <div className="mb-3 flex items-baseline justify-between">
-        <h3 className="font-serif text-lg font-semibold text-primary">
-          {title}
-        </h3>
-        {subtitle && (
-          <span className="text-xs text-muted-foreground">{subtitle}</span>
+        {error && (
+          <div className="my-8 p-4 rounded-md bg-destructive/10 text-destructive text-sm">
+            Failed to load data. Please try refreshing.
+          </div>
         )}
-      </div>
-      {children}
-    </div>
-  );
-}
 
-function Footer() {
-  const year = new Date().getFullYear();
-  return (
-    <footer className="mt-12 border-t border-border pt-6 text-xs text-muted-foreground print-break-inside-avoid">
-      <div className="space-y-2">
-        <p className="font-semibold text-foreground">
-          Modern Cents · info@moderncents.ca
-        </p>
-        <p>
-          This is a general guide only and is not intended to replace
-          professional financial and tax advice in any form. Please consult a
-          professional financial advisor on how it relates to your situation.
-          Returns shown are total returns (including reinvested distributions)
-          for the indices/ETFs noted in each asset class label and are sourced
-          live from public market data; figures may differ from official index
-          totals due to ETF tracking error and currency.
-        </p>
-        <p>
-          The information provided here is accurate as of the date generated
-          above. © Copyright {year}. All Rights Reserved.
-        </p>
+        {(isLoading || !data) && !error && (
+          <div className="my-16 text-center text-muted-foreground">
+            Loading market history…
+          </div>
+        )}
+
+        {data && (
+          <div className="mt-6 print-break-inside-avoid">
+            {/* Table */}
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-[12px]">
+                <thead>
+                  {/* Pie charts row */}
+                  <tr>
+                    <th className="w-[110px]"></th>
+                    {portfolios.map((p) => (
+                      <th
+                        key={p.key}
+                        className="px-2 pb-1 align-bottom text-center"
+                      >
+                        <div className="flex justify-center">
+                          <PieChart p={p} size={56} />
+                        </div>
+                      </th>
+                    ))}
+                  </tr>
+                  {/* Portfolio names + allocations */}
+                  <tr>
+                    <th className="text-left align-top pl-3 pt-2 pb-3 font-semibold text-foreground">
+                      Holding Period
+                    </th>
+                    {portfolios.map((p) => (
+                      <th
+                        key={p.key}
+                        className="px-2 pt-1 pb-3 text-center align-top bg-secondary/60 first:rounded-tl-md last:rounded-tr-md"
+                      >
+                        <div className="font-semibold text-primary">
+                          {p.name}
+                        </div>
+                        <div className="text-[11px] text-muted-foreground leading-tight mt-1 font-normal">
+                          <div>{pct(p.cashWeight)} Cash</div>
+                          <div>{pct(p.bondsWeight)} Bonds</div>
+                          <div>{pct(p.stocksWeight)} Stocks</div>
+                        </div>
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((row, idx) => (
+                    <tr
+                      key={row.years}
+                      className={
+                        idx % 2 === 0 ? "bg-transparent" : "bg-secondary/40"
+                      }
+                    >
+                      <td className="pl-3 py-2 align-top font-semibold text-foreground whitespace-nowrap">
+                        {row.years} Year{row.years > 1 ? "" : ""}
+                      </td>
+                      {portfolios.map((p) => {
+                        const cell = row.cells.find(
+                          (c) => c.portfolioKey === p.key,
+                        );
+                        if (!cell)
+                          return <td key={p.key} className="px-2 py-2"></td>;
+                        return (
+                          <td
+                            key={p.key}
+                            className="px-2 py-2 text-center align-top"
+                            data-testid={`cell-${p.key}-${row.years}y`}
+                          >
+                            <div className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 justify-center max-w-[110px] mx-auto text-left">
+                              <span className="text-muted-foreground">
+                                Best
+                              </span>
+                              <span className="text-right font-medium tabular-nums">
+                                {fmt(cell.best)}
+                              </span>
+                              <span className="text-muted-foreground">
+                                Average
+                              </span>
+                              <span className="text-right font-semibold tabular-nums text-primary">
+                                {fmt(cell.average)}
+                              </span>
+                              <span className="text-muted-foreground">
+                                Worst
+                              </span>
+                              <span className="text-right font-medium tabular-nums">
+                                {fmt(cell.worst)}
+                              </span>
+                            </div>
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Assumptions */}
+            <p className="mt-6 text-[10.5px] text-muted-foreground leading-snug">
+              <span className="font-semibold text-foreground">
+                ASSUMPTIONS:
+              </span>{" "}
+              Best, worst and average returns are total returns for various
+              holding periods and portfolio combinations from January{" "}
+              {data.startYear} to December {data.endYear} inclusive. Portfolios
+              were rebalanced to their original allocation every twelve months.
+              Stocks are represented by the S&amp;P/TSX Total Return Index,
+              Bonds by the Canada 30 Year Total Return Governments Bond Index,
+              Cash by the Canada Total Returns TBill Index.
+            </p>
+          </div>
+        )}
+
+        {/* Footer */}
+        <footer className="mt-10 pt-6 border-t border-border print-break-inside-avoid">
+          <div className="text-sm">
+            <div className="font-semibold text-foreground">Modern Cents</div>
+            <div className="text-muted-foreground">info@moderncents.ca</div>
+          </div>
+          <p className="mt-4 text-[10.5px] text-muted-foreground leading-snug">
+            This is a general guide only and is not intended to replace
+            professional financial and tax advice in any form. Please consult a
+            professional financial advisor on how it relates to your situation.
+            The information provided here is accurate as of the date of
+            publication,{" "}
+            {data
+              ? new Date(data.generatedAt).toLocaleDateString("en-CA", {
+                  month: "long",
+                  day: "numeric",
+                  year: "numeric",
+                })
+              : ""}
+            . Infographic designed by Modern Cents © Copyright{" "}
+            {new Date().getFullYear()}. All Rights Reserved.
+          </p>
+        </footer>
       </div>
-    </footer>
+    </div>
   );
 }

@@ -13,7 +13,7 @@ import type {
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import type { AnnualReturnsResponse, HealthStatus } from "./api.schemas";
+import type { HealthStatus, HoldingPeriodReturnsResponse } from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
 import type { ErrorType } from "../custom-fetch";
@@ -101,32 +101,34 @@ export function useHealthCheck<
 }
 
 /**
- * Returns annual percentage returns for broad market indices, ranked best to worst per year.
- * @summary Get annual returns by asset class
+ * @summary Get best/worst/average returns by holding period and portfolio mix
  */
-export const getGetAnnualReturnsUrl = () => {
-  return `/api/returns/annual`;
+export const getGetHoldingPeriodReturnsUrl = () => {
+  return `/api/returns/holding-periods`;
 };
 
-export const getAnnualReturns = async (
+export const getHoldingPeriodReturns = async (
   options?: RequestInit,
-): Promise<AnnualReturnsResponse> => {
-  return customFetch<AnnualReturnsResponse>(getGetAnnualReturnsUrl(), {
-    ...options,
-    method: "GET",
-  });
+): Promise<HoldingPeriodReturnsResponse> => {
+  return customFetch<HoldingPeriodReturnsResponse>(
+    getGetHoldingPeriodReturnsUrl(),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
 };
 
-export const getGetAnnualReturnsQueryKey = () => {
-  return [`/api/returns/annual`] as const;
+export const getGetHoldingPeriodReturnsQueryKey = () => {
+  return [`/api/returns/holding-periods`] as const;
 };
 
-export const getGetAnnualReturnsQueryOptions = <
-  TData = Awaited<ReturnType<typeof getAnnualReturns>>,
+export const getGetHoldingPeriodReturnsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getHoldingPeriodReturns>>,
   TError = ErrorType<unknown>,
 >(options?: {
   query?: UseQueryOptions<
-    Awaited<ReturnType<typeof getAnnualReturns>>,
+    Awaited<ReturnType<typeof getHoldingPeriodReturns>>,
     TError,
     TData
   >;
@@ -134,40 +136,41 @@ export const getGetAnnualReturnsQueryOptions = <
 }) => {
   const { query: queryOptions, request: requestOptions } = options ?? {};
 
-  const queryKey = queryOptions?.queryKey ?? getGetAnnualReturnsQueryKey();
+  const queryKey =
+    queryOptions?.queryKey ?? getGetHoldingPeriodReturnsQueryKey();
 
   const queryFn: QueryFunction<
-    Awaited<ReturnType<typeof getAnnualReturns>>
-  > = ({ signal }) => getAnnualReturns({ signal, ...requestOptions });
+    Awaited<ReturnType<typeof getHoldingPeriodReturns>>
+  > = ({ signal }) => getHoldingPeriodReturns({ signal, ...requestOptions });
 
   return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
-    Awaited<ReturnType<typeof getAnnualReturns>>,
+    Awaited<ReturnType<typeof getHoldingPeriodReturns>>,
     TError,
     TData
   > & { queryKey: QueryKey };
 };
 
-export type GetAnnualReturnsQueryResult = NonNullable<
-  Awaited<ReturnType<typeof getAnnualReturns>>
+export type GetHoldingPeriodReturnsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getHoldingPeriodReturns>>
 >;
-export type GetAnnualReturnsQueryError = ErrorType<unknown>;
+export type GetHoldingPeriodReturnsQueryError = ErrorType<unknown>;
 
 /**
- * @summary Get annual returns by asset class
+ * @summary Get best/worst/average returns by holding period and portfolio mix
  */
 
-export function useGetAnnualReturns<
-  TData = Awaited<ReturnType<typeof getAnnualReturns>>,
+export function useGetHoldingPeriodReturns<
+  TData = Awaited<ReturnType<typeof getHoldingPeriodReturns>>,
   TError = ErrorType<unknown>,
 >(options?: {
   query?: UseQueryOptions<
-    Awaited<ReturnType<typeof getAnnualReturns>>,
+    Awaited<ReturnType<typeof getHoldingPeriodReturns>>,
     TError,
     TData
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
-  const queryOptions = getGetAnnualReturnsQueryOptions(options);
+  const queryOptions = getGetHoldingPeriodReturnsQueryOptions(options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;

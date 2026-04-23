@@ -16,38 +16,35 @@ export const HealthCheckResponse = zod.object({
 });
 
 /**
- * Returns annual percentage returns for broad market indices, ranked best to worst per year.
- * @summary Get annual returns by asset class
+ * @summary Get best/worst/average returns by holding period and portfolio mix
  */
-export const GetAnnualReturnsResponse = zod.object({
+export const GetHoldingPeriodReturnsResponse = zod.object({
   generatedAt: zod.coerce.date(),
-  assetClasses: zod.array(
+  startYear: zod.number().describe("First year included in the dataset"),
+  endYear: zod.number().describe("Last full year included in the dataset"),
+  portfolios: zod.array(
     zod.object({
       key: zod.string(),
-      name: zod.string().describe("Short display name"),
-      fullName: zod.string().describe("Long display name"),
-      ticker: zod.string(),
-      color: zod
-        .string()
-        .describe("Hex color used to identify this asset class"),
+      name: zod.string(),
+      cashWeight: zod.number().describe("Decimal weight (0-1)"),
+      bondsWeight: zod.number(),
+      stocksWeight: zod.number(),
     }),
   ),
-  years: zod.array(
+  rows: zod.array(
     zod.object({
-      year: zod.number(),
-      partial: zod
-        .boolean()
-        .describe("True if this year is in progress (year-to-date)"),
-      ranked: zod
-        .array(
-          zod.object({
-            assetKey: zod.string(),
-            returnPct: zod
-              .number()
-              .describe("Total annual return in percent (e.g. 12.34)"),
-          }),
-        )
-        .describe("Asset classes ranked from best to worst for the year"),
+      years: zod.number(),
+      cells: zod.array(
+        zod.object({
+          portfolioKey: zod.string(),
+          best: zod.number(),
+          average: zod.number(),
+          worst: zod.number(),
+          sampleCount: zod
+            .number()
+            .describe("Number of rolling holding-period observations"),
+        }),
+      ),
     }),
   ),
 });

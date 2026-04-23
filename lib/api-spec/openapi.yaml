@@ -11,7 +11,7 @@ tags:
   - name: health
     description: Health operations
   - name: returns
-    description: Annual asset class returns
+    description: Holding-period returns
 paths:
   /healthz:
     get:
@@ -26,19 +26,18 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
-  /returns/annual:
+  /returns/holding-periods:
     get:
-      operationId: getAnnualReturns
+      operationId: getHoldingPeriodReturns
       tags: [returns]
-      summary: Get annual returns by asset class
-      description: Returns annual percentage returns for broad market indices, ranked best to worst per year.
+      summary: Get best/worst/average returns by holding period and portfolio mix
       responses:
         "200":
-          description: Annual returns data
+          description: Holding period returns
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/AnnualReturnsResponse"
+                $ref: "#/components/schemas/HoldingPeriodReturnsResponse"
 components:
   schemas:
     HealthStatus:
@@ -48,58 +47,64 @@ components:
           type: string
       required:
         - status
-    AssetClass:
+    PortfolioMix:
       type: object
       properties:
         key:
           type: string
         name:
           type: string
-          description: Short display name
-        fullName:
-          type: string
-          description: Long display name
-        ticker:
-          type: string
-        color:
-          type: string
-          description: Hex color used to identify this asset class
-      required: [key, name, fullName, ticker, color]
-    YearReturn:
-      type: object
-      properties:
-        assetKey:
-          type: string
-        returnPct:
+        cashWeight:
           type: number
-          description: Total annual return in percent (e.g. 12.34)
-      required: [assetKey, returnPct]
-    YearData:
+          description: Decimal weight (0-1)
+        bondsWeight:
+          type: number
+        stocksWeight:
+          type: number
+      required: [key, name, cashWeight, bondsWeight, stocksWeight]
+    HoldingPeriodCell:
       type: object
       properties:
-        year:
+        portfolioKey:
+          type: string
+        best:
+          type: number
+        average:
+          type: number
+        worst:
+          type: number
+        sampleCount:
           type: integer
-        partial:
-          type: boolean
-          description: True if this year is in progress (year-to-date)
-        ranked:
+          description: Number of rolling holding-period observations
+      required: [portfolioKey, best, average, worst, sampleCount]
+    HoldingPeriodRow:
+      type: object
+      properties:
+        years:
+          type: integer
+        cells:
           type: array
-          description: Asset classes ranked from best to worst for the year
           items:
-            $ref: "#/components/schemas/YearReturn"
-      required: [year, partial, ranked]
-    AnnualReturnsResponse:
+            $ref: "#/components/schemas/HoldingPeriodCell"
+      required: [years, cells]
+    HoldingPeriodReturnsResponse:
       type: object
       properties:
         generatedAt:
           type: string
           format: date-time
-        assetClasses:
+        startYear:
+          type: integer
+          description: First year included in the dataset
+        endYear:
+          type: integer
+          description: Last full year included in the dataset
+        portfolios:
           type: array
           items:
-            $ref: "#/components/schemas/AssetClass"
-        years:
+            $ref: "#/components/schemas/PortfolioMix"
+        rows:
           type: array
           items:
-            $ref: "#/components/schemas/YearData"
-      required: [generatedAt, assetClasses, years]
+            $ref: "#/components/schemas/HoldingPeriodRow"
+      required: [generatedAt, startYear, endYear, portfolios, rows]

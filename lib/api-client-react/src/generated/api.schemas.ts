@@ -9,33 +9,35 @@ export interface HealthStatus {
   status: string;
 }
 
-export interface AssetClass {
+export interface PortfolioMix {
   key: string;
-  /** Short display name */
   name: string;
-  /** Long display name */
-  fullName: string;
-  ticker: string;
-  /** Hex color used to identify this asset class */
-  color: string;
+  /** Decimal weight (0-1) */
+  cashWeight: number;
+  bondsWeight: number;
+  stocksWeight: number;
 }
 
-export interface YearReturn {
-  assetKey: string;
-  /** Total annual return in percent (e.g. 12.34) */
-  returnPct: number;
+export interface HoldingPeriodCell {
+  portfolioKey: string;
+  best: number;
+  average: number;
+  worst: number;
+  /** Number of rolling holding-period observations */
+  sampleCount: number;
 }
 
-export interface YearData {
-  year: number;
-  /** True if this year is in progress (year-to-date) */
-  partial: boolean;
-  /** Asset classes ranked from best to worst for the year */
-  ranked: YearReturn[];
+export interface HoldingPeriodRow {
+  years: number;
+  cells: HoldingPeriodCell[];
 }
 
-export interface AnnualReturnsResponse {
+export interface HoldingPeriodReturnsResponse {
   generatedAt: string;
-  assetClasses: AssetClass[];
-  years: YearData[];
+  /** First year included in the dataset */
+  startYear: number;
+  /** Last full year included in the dataset */
+  endYear: number;
+  portfolios: PortfolioMix[];
+  rows: HoldingPeriodRow[];
 }
