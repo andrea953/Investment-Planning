@@ -41,3 +41,18 @@ export interface HoldingPeriodReturnsResponse {
   portfolios: PortfolioMix[];
   rows: HoldingPeriodRow[];
 }
+
+export interface AnnualReturnRow {
+  year: number;
+  /** Annual total return for stocks (percent) */
+  stocks: number;
+  bonds: number;
+  cash: number;
+}
+
+export interface AnnualHistoryResponse {
+  generatedAt: string;
+  startYear: number;
+  endYear: number;
+  rows: AnnualReturnRow[];
+}

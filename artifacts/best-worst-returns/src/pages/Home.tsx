@@ -1,57 +1,107 @@
-import { useMemo } from "react";
-import { useGetHoldingPeriodReturns } from "@workspace/api-client-react";
+import { useMemo, useState } from "react";
+import { useGetAnnualHistory } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
+import { Slider } from "@/components/ui/slider";
 import { Printer, RefreshCw } from "lucide-react";
+
 const logoUrl = `${import.meta.env.BASE_URL}logo.jpeg`;
 
-type Cell = {
-  portfolioKey: string;
-  best: number;
-  average: number;
-  worst: number;
-  sampleCount: number;
+type AnnualRow = { year: number; stocks: number; bonds: number; cash: number };
+
+type AssetKey = "cash" | "bonds" | "stocks";
+
+const ASSET_COLORS: Record<AssetKey, string> = {
+  cash: "#cbd5e1",
+  bonds: "#7891b8",
+  stocks: "#2d4a73",
 };
 
-type Row = { years: number; cells: Cell[] };
+const ASSET_LABELS: Record<AssetKey, string> = {
+  cash: "Cash",
+  bonds: "Fixed Income",
+  stocks: "Equities",
+};
 
-type Portfolio = {
-  key: string;
+const HOLDING_PERIODS = [1, 3, 5, 10, 15, 20, 25, 30] as const;
+
+const PRESETS: Array<{
   name: string;
-  cashWeight: number;
-  bondsWeight: number;
-  stocksWeight: number;
-};
+  cash: number;
+  bonds: number;
+  stocks: number;
+}> = [
+  { name: "Conservative", cash: 80, bonds: 20, stocks: 0 },
+  { name: "Moderate", cash: 25, bonds: 45, stocks: 30 },
+  { name: "Balanced", cash: 15, bonds: 35, stocks: 50 },
+  { name: "Growth", cash: 10, bonds: 20, stocks: 70 },
+  { name: "Aggressive", cash: 5, bonds: 5, stocks: 90 },
+];
 
-const fmt = (n: number) => {
-  const s = n.toFixed(1);
-  return n > 0 ? s : s;
-};
+function fmt(n: number) {
+  return n.toFixed(1);
+}
 
-function PieChart({ p, size = 64 }: { p: Portfolio; size?: number }) {
-  const slices = [
-    { value: p.cashWeight, color: "#cbd5e1" }, // light slate (cash)
-    { value: p.bondsWeight, color: "#7891b8" }, // medium slate-blue (bonds)
-    { value: p.stocksWeight, color: "#2d4a73" }, // dark navy (stocks)
-  ];
+/**
+ * When the user moves a slider, hold it at the new value and rebalance the
+ * other two so all three sum to 100. Distribute proportionally to the existing
+ * weights of the other two; if both are zero, split evenly.
+ */
+function rebalance(
+  changed: AssetKey,
+  newValue: number,
+  current: Record<AssetKey, number>,
+): Record<AssetKey, number> {
+  const v = Math.max(0, Math.min(100, Math.round(newValue)));
+  const others = (["cash", "bonds", "stocks"] as AssetKey[]).filter(
+    (k) => k !== changed,
+  );
+  const remaining = 100 - v;
+  const sumOthers = current[others[0]!] + current[others[1]!];
+  let a: number;
+  let b: number;
+  if (sumOthers === 0) {
+    a = Math.round(remaining / 2);
+    b = remaining - a;
+  } else {
+    a = Math.round((current[others[0]!] / sumOthers) * remaining);
+    b = remaining - a;
+  }
+  return {
+    ...current,
+    [changed]: v,
+    [others[0]!]: a,
+    [others[1]!]: b,
+  } as Record<AssetKey, number>;
+}
+
+function PieChart({
+  weights,
+  size = 180,
+}: {
+  weights: Record<AssetKey, number>;
+  size?: number;
+}) {
   const cx = size / 2;
   const cy = size / 2;
-  const r = size / 2 - 1;
-  let acc = -Math.PI / 2;
-  const paths: string[] = [];
+  const r = size / 2 - 2;
+  const order: AssetKey[] = ["cash", "bonds", "stocks"];
+  const slices = order
+    .map((k) => ({ key: k, value: weights[k] / 100, color: ASSET_COLORS[k] }))
+    .filter((s) => s.value > 0);
 
-  const nonZero = slices.filter((s) => s.value > 0);
-  if (nonZero.length === 1) {
+  if (slices.length === 0) return null;
+  if (slices.length === 1) {
     return (
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-        <circle cx={cx} cy={cy} r={r} fill={nonZero[0]!.color} />
+        <circle cx={cx} cy={cy} r={r} fill={slices[0]!.color} />
       </svg>
     );
   }
 
+  let acc = -Math.PI / 2;
   return (
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-      {slices.map((s, i) => {
-        if (s.value === 0) return null;
+      {slices.map((s) => {
         const angle = s.value * Math.PI * 2;
         const x1 = cx + r * Math.cos(acc);
         const y1 = cy + r * Math.sin(acc);
@@ -60,34 +110,117 @@ function PieChart({ p, size = 64 }: { p: Portfolio; size?: number }) {
         const large = angle > Math.PI ? 1 : 0;
         const d = `M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${large} 1 ${x2} ${y2} Z`;
         acc += angle;
-        paths.push(d);
-        return <path key={i} d={d} fill={s.color} />;
+        return <path key={s.key} d={d} fill={s.color} />;
       })}
     </svg>
   );
 }
 
-function pct(x: number) {
-  return `${Math.round(x * 100)}%`;
+function rollingStats(
+  rows: AnnualRow[],
+  years: number,
+  weights: Record<AssetKey, number>,
+): { best: number; average: number; worst: number; sampleCount: number } {
+  const wCash = weights.cash / 100;
+  const wBonds = weights.bonds / 100;
+  const wStocks = weights.stocks / 100;
+  const series: number[] = [];
+  for (let start = 0; start + years <= rows.length; start++) {
+    let growth = 1;
+    for (let i = start; i < start + years; i++) {
+      const r =
+        wCash * rows[i]!.cash +
+        wBonds * rows[i]!.bonds +
+        wStocks * rows[i]!.stocks;
+      growth *= 1 + r / 100;
+    }
+    if (growth > 0) {
+      series.push((Math.pow(growth, 1 / years) - 1) * 100);
+    }
+  }
+  if (series.length === 0)
+    return { best: 0, average: 0, worst: 0, sampleCount: 0 };
+  const best = Math.max(...series);
+  const worst = Math.min(...series);
+  const average = series.reduce((s, x) => s + x, 0) / series.length;
+  return { best, average, worst, sampleCount: series.length };
+}
+
+function SliderRow({
+  assetKey,
+  value,
+  onChange,
+}: {
+  assetKey: AssetKey;
+  value: number;
+  onChange: (v: number) => void;
+}) {
+  return (
+    <div className="grid grid-cols-[110px_1fr_56px] items-center gap-3">
+      <div className="flex items-center gap-2">
+        <span
+          className="inline-block h-3 w-3 rounded-sm shrink-0"
+          style={{ backgroundColor: ASSET_COLORS[assetKey] }}
+        />
+        <span className="text-sm font-medium text-foreground">
+          {ASSET_LABELS[assetKey]}
+        </span>
+      </div>
+      <Slider
+        value={[value]}
+        min={0}
+        max={100}
+        step={1}
+        onValueChange={(v) => onChange(v[0] ?? 0)}
+        data-testid={`slider-${assetKey}`}
+      />
+      <div className="text-sm font-semibold text-primary tabular-nums text-right">
+        {value}%
+      </div>
+    </div>
+  );
 }
 
 export default function Home() {
-  const { data, isLoading, error, refetch, isFetching } =
-    useGetHoldingPeriodReturns({
-      query: { staleTime: 1000 * 60 * 60 },
-    });
+  const { data, isLoading, error, refetch, isFetching } = useGetAnnualHistory({
+    query: { staleTime: 1000 * 60 * 60 },
+  });
 
-  const portfolios = (data?.portfolios ?? []) as Portfolio[];
-  const rows = (data?.rows ?? []) as Row[];
+  const [weights, setWeights] = useState<Record<AssetKey, number>>({
+    cash: 15,
+    bonds: 35,
+    stocks: 50,
+  });
 
-  const subtitle = useMemo(() => {
-    if (!data) return "";
-    return `Investment Holding Periods from January ${data.startYear} – December ${data.endYear}`;
-  }, [data]);
+  const onSlide = (key: AssetKey) => (v: number) => {
+    setWeights((curr) => rebalance(key, v, curr));
+  };
+
+  const rows = (data?.rows ?? []) as AnnualRow[];
+
+  const stats = useMemo(() => {
+    return HOLDING_PERIODS.map((years) => ({
+      years,
+      ...rollingStats(rows, years, weights),
+    }));
+  }, [rows, weights]);
+
+  const matchedPreset = useMemo(() => {
+    return PRESETS.find(
+      (p) =>
+        p.cash === weights.cash &&
+        p.bonds === weights.bonds &&
+        p.stocks === weights.stocks,
+    );
+  }, [weights]);
+
+  const subtitle = data
+    ? `Investment Holding Periods from January ${data.startYear} – December ${data.endYear}`
+    : "";
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <div className="mx-auto max-w-[820px] px-6 py-8 print:py-2 print:px-4 print:max-w-none">
+      <div className="mx-auto max-w-[920px] px-6 py-8 print:py-2 print:px-4 print:max-w-none">
         {/* Toolbar */}
         <div className="no-print flex justify-end gap-2 mb-4">
           <Button
@@ -113,7 +246,7 @@ export default function Home() {
         </div>
 
         {/* Header */}
-        <header className="flex items-center gap-4 mb-2 print-break-inside-avoid">
+        <header className="flex items-center gap-4 mb-6 print-break-inside-avoid">
           <img
             src={logoUrl}
             alt="Modern Cents"
@@ -140,113 +273,145 @@ export default function Home() {
         )}
 
         {data && (
-          <div className="mt-6 print-break-inside-avoid">
-            {/* Table */}
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-[12px]">
-                <thead>
-                  {/* Pie charts row */}
-                  <tr>
-                    <th className="w-[110px]"></th>
-                    {portfolios.map((p) => (
-                      <th
-                        key={p.key}
-                        className="px-2 pb-1 align-bottom text-center"
-                      >
-                        <div className="flex justify-center">
-                          <PieChart p={p} size={56} />
-                        </div>
-                      </th>
-                    ))}
-                  </tr>
-                  {/* Portfolio names + allocations */}
-                  <tr>
-                    <th className="text-left align-top pl-3 pt-2 pb-3 font-semibold text-foreground">
-                      Holding Period
-                    </th>
-                    {portfolios.map((p) => (
-                      <th
-                        key={p.key}
-                        className="px-2 pt-1 pb-3 text-center align-top bg-secondary/60 first:rounded-tl-md last:rounded-tr-md"
-                      >
-                        <div className="font-semibold text-primary">
-                          {p.name}
-                        </div>
-                        <div className="text-[11px] text-muted-foreground leading-tight mt-1 font-normal">
-                          <div>{pct(p.cashWeight)} Cash</div>
-                          <div>{pct(p.bondsWeight)} Bonds</div>
-                          <div>{pct(p.stocksWeight)} Stocks</div>
-                        </div>
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((row, idx) => (
-                    <tr
-                      key={row.years}
-                      className={
-                        idx % 2 === 0 ? "bg-transparent" : "bg-secondary/40"
-                      }
-                    >
-                      <td className="pl-3 py-2 align-top font-semibold text-foreground whitespace-nowrap">
-                        {row.years} Year{row.years > 1 ? "" : ""}
-                      </td>
-                      {portfolios.map((p) => {
-                        const cell = row.cells.find(
-                          (c) => c.portfolioKey === p.key,
-                        );
-                        if (!cell)
-                          return <td key={p.key} className="px-2 py-2"></td>;
+          <>
+            {/* Allocation panel */}
+            <section className="rounded-lg border border-border bg-card p-5 print-break-inside-avoid">
+              <div className="grid gap-6 md:grid-cols-[200px_1fr] items-center">
+                <div className="flex flex-col items-center gap-2">
+                  <PieChart weights={weights} />
+                  <div className="text-xs text-muted-foreground">
+                    {matchedPreset
+                      ? `${matchedPreset.name} mix`
+                      : "Custom mix"}
+                  </div>
+                </div>
+                <div className="space-y-4">
+                  <div>
+                    <div className="text-sm font-semibold text-foreground mb-1">
+                      Choose your asset mix
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                      Slide to set your target allocation. Weights always total
+                      100%.
+                    </div>
+                  </div>
+                  <div className="space-y-3">
+                    <SliderRow
+                      assetKey="cash"
+                      value={weights.cash}
+                      onChange={onSlide("cash")}
+                    />
+                    <SliderRow
+                      assetKey="bonds"
+                      value={weights.bonds}
+                      onChange={onSlide("bonds")}
+                    />
+                    <SliderRow
+                      assetKey="stocks"
+                      value={weights.stocks}
+                      onChange={onSlide("stocks")}
+                    />
+                  </div>
+                  <div className="no-print pt-1">
+                    <div className="text-xs text-muted-foreground mb-1.5">
+                      Quick presets
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {PRESETS.map((p) => {
+                        const active =
+                          matchedPreset && matchedPreset.name === p.name;
                         return (
-                          <td
-                            key={p.key}
-                            className="px-2 py-2 text-center align-top"
-                            data-testid={`cell-${p.key}-${row.years}y`}
+                          <Button
+                            key={p.name}
+                            size="sm"
+                            variant={active ? "default" : "outline"}
+                            className="h-7 text-xs"
+                            onClick={() =>
+                              setWeights({
+                                cash: p.cash,
+                                bonds: p.bonds,
+                                stocks: p.stocks,
+                              })
+                            }
+                            data-testid={`preset-${p.name.toLowerCase()}`}
                           >
-                            <div className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 justify-center max-w-[110px] mx-auto text-left">
-                              <span className="text-muted-foreground">
-                                Best
-                              </span>
-                              <span className="text-right font-medium tabular-nums">
-                                {fmt(cell.best)}
-                              </span>
-                              <span className="text-muted-foreground">
-                                Average
-                              </span>
-                              <span className="text-right font-semibold tabular-nums text-primary">
-                                {fmt(cell.average)}
-                              </span>
-                              <span className="text-muted-foreground">
-                                Worst
-                              </span>
-                              <span className="text-right font-medium tabular-nums">
-                                {fmt(cell.worst)}
-                              </span>
-                            </div>
-                          </td>
+                            {p.name}
+                          </Button>
                         );
                       })}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
 
-            {/* Assumptions */}
-            <p className="mt-6 text-[10.5px] text-muted-foreground leading-snug">
-              <span className="font-semibold text-foreground">
-                ASSUMPTIONS:
-              </span>{" "}
-              Best, worst and average returns are total returns for various
-              holding periods and portfolio combinations from January{" "}
-              {data.startYear} to December {data.endYear} inclusive. Portfolios
-              were rebalanced to their original allocation every twelve months.
-              Stocks are represented by the S&amp;P/TSX Total Return Index,
-              Bonds by the Canada 30 Year Total Return Governments Bond Index,
-              Cash by the Canada Total Returns TBill Index.
-            </p>
-          </div>
+            {/* Results table */}
+            <section className="mt-6 print-break-inside-avoid">
+              <div className="overflow-x-auto rounded-lg border border-border">
+                <table className="w-full border-collapse text-sm">
+                  <thead>
+                    <tr className="bg-secondary/60">
+                      <th className="text-left px-4 py-3 font-semibold text-foreground">
+                        Holding Period
+                      </th>
+                      <th className="text-right px-4 py-3 font-semibold text-foreground">
+                        Best
+                      </th>
+                      <th className="text-right px-4 py-3 font-semibold text-primary">
+                        Average
+                      </th>
+                      <th className="text-right px-4 py-3 font-semibold text-foreground">
+                        Worst
+                      </th>
+                      <th className="text-right px-4 py-3 font-semibold text-muted-foreground">
+                        # Periods
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {stats.map((s, i) => (
+                      <tr
+                        key={s.years}
+                        className={
+                          i % 2 === 0 ? "bg-transparent" : "bg-secondary/30"
+                        }
+                        data-testid={`row-${s.years}y`}
+                      >
+                        <td className="px-4 py-2.5 font-semibold text-foreground">
+                          {s.years} Year
+                        </td>
+                        <td className="px-4 py-2.5 text-right tabular-nums">
+                          {fmt(s.best)}
+                        </td>
+                        <td className="px-4 py-2.5 text-right tabular-nums font-semibold text-primary">
+                          {fmt(s.average)}
+                        </td>
+                        <td className="px-4 py-2.5 text-right tabular-nums">
+                          {fmt(s.worst)}
+                        </td>
+                        <td className="px-4 py-2.5 text-right tabular-nums text-muted-foreground">
+                          {s.sampleCount}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <p className="mt-4 text-[10.5px] text-muted-foreground leading-snug">
+                <span className="font-semibold text-foreground">
+                  ASSUMPTIONS:
+                </span>{" "}
+                Best, worst and average returns are annualized total returns for
+                the selected portfolio mix from January {data.startYear} to
+                December {data.endYear} inclusive. Portfolios are rebalanced to
+                their target allocation every twelve months. Equities are
+                represented by the S&amp;P/TSX Total Return Index, Fixed Income
+                by the Canada 30-Year Total Return Government Bond Index, Cash
+                by the Canada Total Returns T-Bill Index.
+              </p>
+            </section>
+          </>
         )}
 
         {/* Footer */}

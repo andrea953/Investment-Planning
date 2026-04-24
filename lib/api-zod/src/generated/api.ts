@@ -48,3 +48,20 @@ export const GetHoldingPeriodReturnsResponse = zod.object({
     }),
   ),
 });
+
+/**
+ * @summary Get raw annual total returns for stocks, bonds, and cash
+ */
+export const GetAnnualHistoryResponse = zod.object({
+  generatedAt: zod.coerce.date(),
+  startYear: zod.number(),
+  endYear: zod.number(),
+  rows: zod.array(
+    zod.object({
+      year: zod.number(),
+      stocks: zod.number().describe("Annual total return for stocks (percent)"),
+      bonds: zod.number(),
+      cash: zod.number(),
+    }),
+  ),
+});

@@ -13,7 +13,11 @@ import type {
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import type { HealthStatus, HoldingPeriodReturnsResponse } from "./api.schemas";
+import type {
+  AnnualHistoryResponse,
+  HealthStatus,
+  HoldingPeriodReturnsResponse,
+} from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
 import type { ErrorType } from "../custom-fetch";
@@ -171,6 +175,81 @@ export function useGetHoldingPeriodReturns<
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getGetHoldingPeriodReturnsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get raw annual total returns for stocks, bonds, and cash
+ */
+export const getGetAnnualHistoryUrl = () => {
+  return `/api/returns/annual-history`;
+};
+
+export const getAnnualHistory = async (
+  options?: RequestInit,
+): Promise<AnnualHistoryResponse> => {
+  return customFetch<AnnualHistoryResponse>(getGetAnnualHistoryUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetAnnualHistoryQueryKey = () => {
+  return [`/api/returns/annual-history`] as const;
+};
+
+export const getGetAnnualHistoryQueryOptions = <
+  TData = Awaited<ReturnType<typeof getAnnualHistory>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getAnnualHistory>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetAnnualHistoryQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getAnnualHistory>>
+  > = ({ signal }) => getAnnualHistory({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getAnnualHistory>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetAnnualHistoryQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getAnnualHistory>>
+>;
+export type GetAnnualHistoryQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get raw annual total returns for stocks, bonds, and cash
+ */
+
+export function useGetAnnualHistory<
+  TData = Awaited<ReturnType<typeof getAnnualHistory>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getAnnualHistory>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetAnnualHistoryQueryOptions(options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;

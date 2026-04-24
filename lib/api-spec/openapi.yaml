@@ -38,6 +38,18 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HoldingPeriodReturnsResponse"
+  /returns/annual-history:
+    get:
+      operationId: getAnnualHistory
+      tags: [returns]
+      summary: Get raw annual total returns for stocks, bonds, and cash
+      responses:
+        "200":
+          description: Annual returns history
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnnualHistoryResponse"
 components:
   schemas:
     HealthStatus:
@@ -108,3 +120,31 @@ components:
           items:
             $ref: "#/components/schemas/HoldingPeriodRow"
       required: [generatedAt, startYear, endYear, portfolios, rows]
+    AnnualReturnRow:
+      type: object
+      properties:
+        year:
+          type: integer
+        stocks:
+          type: number
+          description: Annual total return for stocks (percent)
+        bonds:
+          type: number
+        cash:
+          type: number
+      required: [year, stocks, bonds, cash]
+    AnnualHistoryResponse:
+      type: object
+      properties:
+        generatedAt:
+          type: string
+          format: date-time
+        startYear:
+          type: integer
+        endYear:
+          type: integer
+        rows:
+          type: array
+          items:
+            $ref: "#/components/schemas/AnnualReturnRow"
+      required: [generatedAt, startYear, endYear, rows]

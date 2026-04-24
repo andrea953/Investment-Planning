@@ -1,6 +1,9 @@
 import { Router, type IRouter } from "express";
 import YahooFinance from "yahoo-finance2";
-import { GetHoldingPeriodReturnsResponse } from "@workspace/api-zod";
+import {
+  GetAnnualHistoryResponse,
+  GetHoldingPeriodReturnsResponse,
+} from "@workspace/api-zod";
 import { logger } from "../lib/logger";
 import {
   HISTORICAL_RETURNS,
@@ -273,6 +276,25 @@ router.get("/returns/holding-periods", async (req, res, next) => {
     res.json(payload);
   } catch (err) {
     req.log.error({ err }, "Failed to build holding period payload");
+    next(err);
+  }
+});
+
+router.get("/returns/annual-history", async (req, res, next) => {
+  try {
+    const extended = await fetchExtendedYears();
+    const allRows: AnnualRow[] = [...HISTORICAL_RETURNS, ...extended].sort(
+      (a, b) => a.year - b.year,
+    );
+    const payload = GetAnnualHistoryResponse.parse({
+      generatedAt: new Date().toISOString(),
+      startYear: allRows[0]!.year,
+      endYear: allRows[allRows.length - 1]!.year,
+      rows: allRows,
+    });
+    res.json(payload);
+  } catch (err) {
+    req.log.error({ err }, "Failed to build annual history payload");
     next(err);
   }
 });
