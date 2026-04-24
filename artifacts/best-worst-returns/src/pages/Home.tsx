@@ -347,7 +347,7 @@ export default function Home() {
 
             {/* Results table */}
             <section className="mt-6 print-break-inside-avoid">
-              <div className="overflow-x-auto rounded-lg border border-border">
+              <div className="overflow-x-auto rounded-lg border border-border bg-card shadow-sm">
                 <table className="w-full border-collapse text-sm">
                   <thead>
                     <tr className="bg-secondary/60">
@@ -373,7 +373,7 @@ export default function Home() {
                       <tr
                         key={s.years}
                         className={
-                          i % 2 === 0 ? "bg-transparent" : "bg-secondary/30"
+                          i % 2 === 0 ? "bg-transparent" : "bg-secondary/40"
                         }
                         data-testid={`row-${s.years}y`}
                       >
