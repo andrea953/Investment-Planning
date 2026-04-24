@@ -11,9 +11,9 @@ type AnnualRow = { year: number; stocks: number; bonds: number; cash: number };
 type AssetKey = "cash" | "bonds" | "stocks";
 
 const ASSET_COLORS: Record<AssetKey, string> = {
-  cash: "#cbd5e1",
-  bonds: "#7891b8",
-  stocks: "#2d4a73",
+  cash: "#f5c8a8", // peach
+  bonds: "#b8a8e8", // lavender
+  stocks: "#8ec8ee", // sky blue
 };
 
 const ASSET_LABELS: Record<AssetKey, string> = {
@@ -219,7 +219,7 @@ export default function Home() {
     : "";
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="min-h-screen text-foreground bg-gradient-to-br from-[#e9eefc] via-[#f1ecfb] to-[#fdebde]">
       <div className="mx-auto max-w-[920px] px-6 py-8 print:py-2 print:px-4 print:max-w-none">
         {/* Toolbar */}
         <div className="no-print flex justify-end gap-2 mb-4">
