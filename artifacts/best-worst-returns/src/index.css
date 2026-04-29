@@ -49,40 +49,39 @@
 }
 
 :root {
-  /* Modern Cents pastel palette — soft blue / lavender / peach */
-  --background: 220 60% 98%;
-  --foreground: 235 35% 22%;
-  --border: 230 35% 90%;
-  --input: 230 35% 90%;
-  --ring: 250 55% 65%;
+  /* Modern Cents — clean dashboard palette aligned with HISA tracker */
+  --background: 230 40% 97%;
+  --foreground: 230 30% 18%;
+  --border: 230 25% 92%;
+  --input: 230 25% 92%;
+  --ring: 252 90% 67%;
 
   --card: 0 0% 100%;
-  --card-foreground: 235 35% 22%;
+  --card-foreground: 230 30% 18%;
 
   --popover: 0 0% 100%;
-  --popover-foreground: 235 35% 22%;
+  --popover-foreground: 230 30% 18%;
 
-  --primary: 245 45% 38%;
-  --primary-foreground: 220 60% 98%;
+  --primary: 252 80% 60%;
+  --primary-foreground: 0 0% 100%;
 
-  --secondary: 230 60% 95%;
-  --secondary-foreground: 235 35% 22%;
+  --secondary: 230 40% 96%;
+  --secondary-foreground: 230 30% 18%;
 
-  --muted: 230 50% 96%;
-  --muted-foreground: 235 18% 50%;
+  --muted: 230 30% 95%;
+  --muted-foreground: 230 12% 50%;
 
-  --accent: 25 90% 78%;
-  --accent-foreground: 235 35% 22%;
+  --accent: 252 80% 96%;
+  --accent-foreground: 252 60% 35%;
 
   --destructive: 0 70% 55%;
   --destructive-foreground: 0 0% 100%;
 
-  /* Brand-aligned chart colors: peach, lavender, sky blue */
   --chart-1: 25 90% 78%;
-  --chart-2: 250 60% 75%;
-  --chart-3: 205 80% 75%;
+  --chart-2: 252 70% 72%;
+  --chart-3: 205 80% 72%;
   --chart-4: 280 55% 78%;
-  --chart-5: 195 70% 70%;
+  --chart-5: 195 70% 68%;
 
   --app-font-sans:
     "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,

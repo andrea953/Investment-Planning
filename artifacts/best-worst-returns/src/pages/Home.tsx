@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useGetAnnualHistory } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
-import { Printer, RefreshCw } from "lucide-react";
+import { Printer, RefreshCw, Database, LineChart } from "lucide-react";
 
 const logoUrl = `${import.meta.env.BASE_URL}logo.jpeg`;
 
@@ -11,9 +11,9 @@ type AnnualRow = { year: number; stocks: number; bonds: number; cash: number };
 type AssetKey = "cash" | "bonds" | "stocks";
 
 const ASSET_COLORS: Record<AssetKey, string> = {
-  cash: "#f5c8a8", // peach
-  bonds: "#b8a8e8", // lavender
-  stocks: "#8ec8ee", // sky blue
+  cash: "#f5c8a8",
+  bonds: "#b8a8e8",
+  stocks: "#8ec8ee",
 };
 
 const ASSET_LABELS: Record<AssetKey, string> = {
@@ -41,11 +41,6 @@ function fmt(n: number) {
   return n.toFixed(1);
 }
 
-/**
- * When the user moves a slider, hold it at the new value and rebalance the
- * other two so all three sum to 100. Distribute proportionally to the existing
- * weights of the other two; if both are zero, split evenly.
- */
 function rebalance(
   changed: AssetKey,
   newValue: number,
@@ -76,7 +71,7 @@ function rebalance(
 
 function PieChart({
   weights,
-  size = 180,
+  size = 160,
 }: {
   weights: Record<AssetKey, number>;
   size?: number;
@@ -156,7 +151,7 @@ function SliderRow({
   onChange: (v: number) => void;
 }) {
   return (
-    <div className="grid grid-cols-[110px_1fr_56px] items-center gap-3">
+    <div className="grid grid-cols-[120px_1fr_56px] items-center gap-3">
       <div className="flex items-center gap-2">
         <span
           className="inline-block h-3 w-3 rounded-sm shrink-0"
@@ -177,6 +172,26 @@ function SliderRow({
       <div className="text-sm font-semibold text-primary tabular-nums text-right">
         {value}%
       </div>
+    </div>
+  );
+}
+
+function StatCard({
+  label,
+  value,
+  sub,
+}: {
+  label: string;
+  value: string;
+  sub?: string;
+}) {
+  return (
+    <div className="rounded-xl border border-border bg-card p-5">
+      <div className="text-sm text-muted-foreground">{label}</div>
+      <div className="mt-2 text-3xl font-bold text-primary tabular-nums">
+        {value}
+      </div>
+      {sub && <div className="mt-1 text-xs text-muted-foreground">{sub}</div>}
     </div>
   );
 }
@@ -214,49 +229,85 @@ export default function Home() {
     );
   }, [weights]);
 
-  const subtitle = data
-    ? `Investment Holding Periods from January ${data.startYear} – December ${data.endYear}`
+  const oneYearStats = stats[0];
+  const lastRefresh = data?.generatedAt
+    ? new Date(data.generatedAt).toLocaleString("en-CA", {
+        hour: "numeric",
+        minute: "2-digit",
+        hour12: true,
+        month: "short",
+        day: "numeric",
+      })
     : "";
 
   return (
-    <div className="min-h-screen text-foreground bg-gradient-to-br from-[#e9eefc] via-[#f1ecfb] to-[#fdebde]">
-      <div className="mx-auto max-w-[920px] px-6 py-8 print:py-2 print:px-4 print:max-w-none">
-        {/* Toolbar */}
-        <div className="no-print flex justify-end gap-2 mb-4">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => refetch()}
-            disabled={isFetching}
-            data-testid="button-refresh"
-          >
-            <RefreshCw
-              className={`h-4 w-4 mr-1 ${isFetching ? "animate-spin" : ""}`}
-            />
-            Refresh
-          </Button>
-          <Button
-            size="sm"
-            onClick={() => window.print()}
-            data-testid="button-print"
-          >
-            <Printer className="h-4 w-4 mr-1" />
-            Print
-          </Button>
-        </div>
-
+    <div className="min-h-screen bg-background text-foreground">
+      <div className="mx-auto max-w-[1180px] px-6 py-8 print:py-2 print:px-4 print:max-w-none">
         {/* Header */}
-        <header className="flex items-center gap-4 mb-6 print-break-inside-avoid">
-          <img
-            src={logoUrl}
-            alt="Modern Cents"
-            className="h-12 w-12 rounded-md object-cover shrink-0"
-          />
-          <div>
-            <h1 className="text-3xl font-semibold tracking-tight leading-tight text-primary">
-              Best, Worst and Average Returns
-            </h1>
-            <p className="text-sm text-muted-foreground mt-1">{subtitle}</p>
+        <header className="flex items-start justify-between gap-4 mb-8 print-break-inside-avoid">
+          <div className="flex items-start gap-4">
+            <img
+              src={logoUrl}
+              alt="Modern Cents"
+              className="h-16 w-16 rounded-xl object-cover shadow-sm shrink-0"
+            />
+            <div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h1 className="text-3xl font-bold tracking-tight bg-gradient-to-r from-[#7ab8e0] via-[#a888e8] to-[#f5a888] bg-clip-text text-transparent leading-tight">
+                  Modern Cents
+                </h1>
+                <span className="text-2xl text-muted-foreground/60 leading-tight">
+                  |
+                </span>
+                <h2 className="text-2xl font-semibold text-foreground leading-tight">
+                  Best, Worst &amp; Average Returns
+                </h2>
+              </div>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Interactive Canadian portfolio return history by holding period
+                — pick any asset mix and see how it would have performed.
+              </p>
+              {data && (
+                <div className="mt-2 flex items-center gap-2 flex-wrap">
+                  <span className="text-xs text-muted-foreground">
+                    Data Sources:
+                  </span>
+                  <span className="text-xs px-2 py-0.5 rounded-md bg-secondary text-foreground border border-border">
+                    Canadian Capital Market History
+                  </span>
+                  <span className="text-xs px-2 py-0.5 rounded-md bg-secondary text-foreground border border-border">
+                    Yahoo Finance
+                  </span>
+                </div>
+              )}
+              {lastRefresh && (
+                <div className="mt-1 text-xs text-muted-foreground">
+                  Last refresh: {lastRefresh}
+                </div>
+              )}
+            </div>
+          </div>
+          <div className="no-print flex gap-2 shrink-0">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => refetch()}
+              disabled={isFetching}
+              data-testid="button-refresh"
+            >
+              <RefreshCw
+                className={`h-4 w-4 mr-1 ${isFetching ? "animate-spin" : ""}`}
+              />
+              Refresh
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => window.print()}
+              data-testid="button-print"
+            >
+              <Printer className="h-4 w-4" />
+            </Button>
           </div>
         </header>
 
@@ -272,28 +323,53 @@ export default function Home() {
           </div>
         )}
 
-        {data && (
+        {data && oneYearStats && (
           <>
+            {/* Stat cards */}
+            <section className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6 print-break-inside-avoid">
+              <StatCard
+                label="Years of History"
+                value={String(data.endYear - data.startYear + 1)}
+                sub={`${data.startYear} – ${data.endYear}`}
+              />
+              <StatCard
+                label="Best 1-Year Return"
+                value={`${fmt(oneYearStats.best)}%`}
+                sub="for current asset mix"
+              />
+              <StatCard
+                label="Worst 1-Year Return"
+                value={`${fmt(oneYearStats.worst)}%`}
+                sub="for current asset mix"
+              />
+              <StatCard
+                label="Long-Run Average"
+                value={`${fmt(oneYearStats.average)}%`}
+                sub="annualized, 1-year periods"
+              />
+            </section>
+
             {/* Allocation panel */}
-            <section className="rounded-lg border border-border bg-card p-5 print-break-inside-avoid">
+            <section className="rounded-xl border border-border bg-card p-6 print-break-inside-avoid">
+              <div className="flex items-center gap-2 mb-4">
+                <LineChart className="h-4 w-4 text-primary" />
+                <h3 className="text-sm font-semibold text-foreground">
+                  Choose Your Asset Mix
+                </h3>
+              </div>
               <div className="grid gap-6 md:grid-cols-[200px_1fr] items-center">
                 <div className="flex flex-col items-center gap-2">
                   <PieChart weights={weights} />
-                  <div className="text-xs text-muted-foreground">
+                  <div className="text-xs font-medium text-muted-foreground">
                     {matchedPreset
                       ? `${matchedPreset.name} mix`
                       : "Custom mix"}
                   </div>
                 </div>
                 <div className="space-y-4">
-                  <div>
-                    <div className="text-sm font-semibold text-foreground mb-1">
-                      Choose your asset mix
-                    </div>
-                    <div className="text-xs text-muted-foreground">
-                      Slide to set your target allocation. Weights always total
-                      100%.
-                    </div>
+                  <div className="text-xs text-muted-foreground">
+                    Slide to set your target allocation. Weights always total
+                    100%.
                   </div>
                   <div className="space-y-3">
                     <SliderRow
@@ -346,50 +422,54 @@ export default function Home() {
             </section>
 
             {/* Results table */}
-            <section className="mt-6 print-break-inside-avoid">
-              <div className="overflow-x-auto rounded-lg border border-border bg-card shadow-sm">
+            <section className="mt-6 rounded-xl border border-border bg-card p-6 print-break-inside-avoid">
+              <div className="flex items-center gap-2 mb-4">
+                <Database className="h-4 w-4 text-primary" />
+                <h3 className="text-sm font-semibold text-foreground">
+                  Returns by Holding Period
+                </h3>
+              </div>
+              <div className="overflow-x-auto">
                 <table className="w-full border-collapse text-sm">
                   <thead>
-                    <tr className="bg-secondary/60">
-                      <th className="text-left px-4 py-3 font-semibold text-foreground">
+                    <tr className="text-left text-muted-foreground border-b border-border">
+                      <th className="px-3 py-2.5 font-medium">
                         Holding Period
                       </th>
-                      <th className="text-right px-4 py-3 font-semibold text-foreground">
+                      <th className="px-3 py-2.5 font-medium text-right">
                         Best
                       </th>
-                      <th className="text-right px-4 py-3 font-semibold text-primary">
+                      <th className="px-3 py-2.5 font-medium text-right">
                         Average
                       </th>
-                      <th className="text-right px-4 py-3 font-semibold text-foreground">
+                      <th className="px-3 py-2.5 font-medium text-right">
                         Worst
                       </th>
-                      <th className="text-right px-4 py-3 font-semibold text-muted-foreground">
+                      <th className="px-3 py-2.5 font-medium text-right">
                         # Periods
                       </th>
                     </tr>
                   </thead>
                   <tbody>
-                    {stats.map((s, i) => (
+                    {stats.map((s) => (
                       <tr
                         key={s.years}
-                        className={
-                          i % 2 === 0 ? "bg-transparent" : "bg-secondary/40"
-                        }
+                        className="border-b border-border/60 last:border-0 hover:bg-secondary/40 transition-colors"
                         data-testid={`row-${s.years}y`}
                       >
-                        <td className="px-4 py-2.5 font-semibold text-foreground">
+                        <td className="px-3 py-3 font-semibold text-foreground">
                           {s.years} Year
                         </td>
-                        <td className="px-4 py-2.5 text-right tabular-nums">
-                          {fmt(s.best)}
+                        <td className="px-3 py-3 text-right tabular-nums">
+                          {fmt(s.best)}%
                         </td>
-                        <td className="px-4 py-2.5 text-right tabular-nums font-semibold text-primary">
-                          {fmt(s.average)}
+                        <td className="px-3 py-3 text-right tabular-nums font-semibold text-primary">
+                          {fmt(s.average)}%
                         </td>
-                        <td className="px-4 py-2.5 text-right tabular-nums">
-                          {fmt(s.worst)}
+                        <td className="px-3 py-3 text-right tabular-nums">
+                          {fmt(s.worst)}%
                         </td>
-                        <td className="px-4 py-2.5 text-right tabular-nums text-muted-foreground">
+                        <td className="px-3 py-3 text-right tabular-nums text-muted-foreground">
                           {s.sampleCount}
                         </td>
                       </tr>
@@ -398,7 +478,7 @@ export default function Home() {
                 </table>
               </div>
 
-              <p className="mt-4 text-[10.5px] text-muted-foreground leading-snug">
+              <p className="mt-5 text-[11px] text-muted-foreground leading-snug">
                 <span className="font-semibold text-foreground">
                   ASSUMPTIONS:
                 </span>{" "}
@@ -420,7 +500,7 @@ export default function Home() {
             <div className="font-semibold text-foreground">Modern Cents</div>
             <div className="text-muted-foreground">info@moderncents.ca</div>
           </div>
-          <p className="mt-4 text-[10.5px] text-muted-foreground leading-snug">
+          <p className="mt-4 text-[11px] text-muted-foreground leading-snug">
             This is a general guide only and is not intended to replace
             professional financial and tax advice in any form. Please consult a
             professional financial advisor on how it relates to your situation.
@@ -433,8 +513,8 @@ export default function Home() {
                   year: "numeric",
                 })
               : ""}
-            . Infographic designed by Modern Cents © Copyright{" "}
-            {new Date().getFullYear()}. All Rights Reserved.
+            . © Copyright {new Date().getFullYear()} Modern Cents. All Rights
+            Reserved.
           </p>
         </footer>
       </div>
