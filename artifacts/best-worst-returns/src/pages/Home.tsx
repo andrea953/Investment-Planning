@@ -280,9 +280,10 @@ export default function Home() {
                   </span>
                 </div>
               )}
-              {lastRefresh && (
+              {data && lastRefresh && (
                 <div className="mt-1 text-xs text-muted-foreground">
-                  Last refresh: {lastRefresh}
+                  Data through December {data.endYear} · Live prices last
+                  checked {lastRefresh}
                 </div>
               )}
             </div>
