@@ -242,24 +242,24 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <div className="mx-auto max-w-[1180px] px-6 py-8 print:py-2 print:px-4 print:max-w-none">
+      <div className="mx-auto max-w-[1180px] px-4 py-6 sm:px-6 sm:py-8 print:py-2 print:px-4 print:max-w-none">
         {/* Header */}
-        <header className="flex items-start justify-between gap-4 mb-8 print-break-inside-avoid">
-          <div className="flex items-start gap-4">
+        <header className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-6 sm:mb-8 print-break-inside-avoid">
+          <div className="flex items-start gap-3 sm:gap-4 min-w-0">
             <img
               src={logoUrl}
               alt="Modern Cents"
-              className="h-16 w-16 rounded-xl object-cover shadow-sm shrink-0"
+              className="h-12 w-12 sm:h-16 sm:w-16 rounded-xl object-cover shadow-sm shrink-0"
             />
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-3xl font-bold tracking-tight bg-gradient-to-r from-[#7ab8e0] via-[#a888e8] to-[#f5a888] bg-clip-text text-transparent leading-tight">
+            <div className="min-w-0">
+              <div className="flex items-baseline gap-x-2 flex-wrap">
+                <h1 className="text-2xl sm:text-3xl font-bold tracking-tight bg-gradient-to-r from-[#7ab8e0] via-[#a888e8] to-[#f5a888] bg-clip-text text-transparent leading-tight">
                   Modern Cents
                 </h1>
-                <span className="text-2xl text-muted-foreground/60 leading-tight">
+                <span className="hidden sm:inline text-2xl text-muted-foreground/60 leading-tight">
                   |
                 </span>
-                <h2 className="text-2xl font-semibold text-foreground leading-tight">
+                <h2 className="text-lg sm:text-2xl font-semibold text-foreground leading-tight">
                   Best, Worst &amp; Average Returns
                 </h2>
               </div>
