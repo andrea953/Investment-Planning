@@ -30,11 +30,11 @@ const PRESETS: Array<{
   bonds: number;
   stocks: number;
 }> = [
-  { name: "Conservative", cash: 80, bonds: 20, stocks: 0 },
-  { name: "Moderate", cash: 25, bonds: 45, stocks: 30 },
-  { name: "Balanced", cash: 15, bonds: 35, stocks: 50 },
-  { name: "Growth", cash: 10, bonds: 20, stocks: 70 },
-  { name: "Aggressive", cash: 5, bonds: 5, stocks: 90 },
+  { name: "Conservative", cash: 10, bonds: 70, stocks: 20 },
+  { name: "Moderately Conservative", cash: 5, bonds: 55, stocks: 40 },
+  { name: "Balanced", cash: 5, bonds: 35, stocks: 60 },
+  { name: "Growth", cash: 2, bonds: 18, stocks: 80 },
+  { name: "Aggressive Growth", cash: 2, bonds: 3, stocks: 95 },
 ];
 
 function fmt(n: number) {
@@ -202,9 +202,9 @@ export default function Home() {
   });
 
   const [weights, setWeights] = useState<Record<AssetKey, number>>({
-    cash: 15,
+    cash: 5,
     bonds: 35,
-    stocks: 50,
+    stocks: 60,
   });
 
   const onSlide = (key: AssetKey) => (v: number) => {
