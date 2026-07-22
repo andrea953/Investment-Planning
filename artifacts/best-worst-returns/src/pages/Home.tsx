@@ -2,7 +2,8 @@ import { useMemo, useState } from "react";
 import { useGetAnnualHistory } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
-import { Printer, RefreshCw, Database, LineChart } from "lucide-react";
+import { Printer, RefreshCw, Database, LineChart, TrendingUp } from "lucide-react";
+import GrowthChart from "@/components/GrowthChart";
 
 const logoUrl = `${import.meta.env.BASE_URL}logo.jpeg`;
 
@@ -197,9 +198,8 @@ function StatCard({
 }
 
 export default function Home() {
-  const { data, isLoading, error, refetch, isFetching } = useGetAnnualHistory({
-    query: { staleTime: 1000 * 60 * 60 },
-  });
+  const { data, isLoading, error, refetch, isFetching } =
+    useGetAnnualHistory();
 
   const [weights, setWeights] = useState<Record<AssetKey, number>>({
     cash: 5,
@@ -491,6 +491,17 @@ export default function Home() {
                 by the Canada 30-Year Total Return Government Bond Index, Cash
                 by the Canada Total Returns T-Bill Index.
               </p>
+            </section>
+
+            {/* Growth chart */}
+            <section className="mt-6 rounded-xl border border-border bg-card p-4 sm:p-6 print-break-inside-avoid">
+              <div className="flex items-center gap-2 mb-4">
+                <TrendingUp className="h-4 w-4 text-primary" />
+                <h3 className="text-sm font-semibold text-foreground">
+                  Long-Term Growth of the Five Profiles
+                </h3>
+              </div>
+              <GrowthChart rows={rows} presets={PRESETS} />
             </section>
           </>
         )}
