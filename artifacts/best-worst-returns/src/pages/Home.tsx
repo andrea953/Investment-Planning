@@ -512,7 +512,38 @@ export default function Home() {
             <div className="font-semibold text-foreground">Modern Cents</div>
             <div className="text-muted-foreground">info@moderncents.ca</div>
           </div>
-          <p className="mt-4 text-[11px] text-muted-foreground leading-snug">
+          <div className="mt-4 text-[11px] text-muted-foreground leading-snug">
+            <div className="font-medium text-foreground/80 mb-1">
+              Data sources
+            </div>
+            <ul className="space-y-0.5 list-disc pl-4">
+              <li>
+                <span className="font-medium">Stocks:</span> S&amp;P/TSX
+                Composite Total Return Index (1951–2024); XIC.TO — iShares
+                S&amp;P/TSX Capped Composite Index ETF via Yahoo Finance for
+                later years.
+              </li>
+              <li>
+                <span className="font-medium">Bonds:</span> FTSE Canada Long
+                Term Government Bond Index (1951–2024); XLB.TO — iShares Core
+                Canadian Long Term Bond Index ETF via Yahoo Finance for later
+                years.
+              </li>
+              <li>
+                <span className="font-medium">Cash:</span> Government of Canada
+                91-day Treasury Bills (1951–2024); CBIL.TO — Global X 0–3 Month
+                T-Bill ETF via Yahoo Finance for later years.
+              </li>
+            </ul>
+            <p className="mt-1">
+              Historical figures compiled from widely published Canadian
+              capital market history (Andex chart, Canadian Institute of
+              Actuaries economic statistics, RBC GAM long-term return data).
+              ETF returns are total returns computed from adjusted closing
+              prices.
+            </p>
+          </div>
+          <p className="mt-3 text-[11px] text-muted-foreground leading-snug">
             This is a general guide only and is not intended to replace
             professional financial and tax advice in any form. Please consult a
             professional financial advisor on how it relates to your situation.
