@@ -3,7 +3,13 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
-import Home from "@/pages/Home";
+import Layout from "@/components/Layout";
+import Overview from "@/pages/Overview";
+import PortfolioReturns from "@/pages/PortfolioReturns";
+import LongTermGrowthPage from "@/pages/LongTermGrowthPage";
+import MarketDownturnsPage from "@/pages/MarketDownturnsPage";
+import IntraYearVolatilityPage from "@/pages/IntraYearVolatilityPage";
+import StayingInvested from "@/pages/StayingInvested";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -13,10 +19,17 @@ const queryClient = new QueryClient({
 
 function Router() {
   return (
-    <Switch>
-      <Route path="/" component={Home} />
-      <Route component={NotFound} />
-    </Switch>
+    <Layout>
+      <Switch>
+        <Route path="/" component={Overview} />
+        <Route path="/portfolio" component={PortfolioReturns} />
+        <Route path="/growth" component={LongTermGrowthPage} />
+        <Route path="/downturns" component={MarketDownturnsPage} />
+        <Route path="/volatility" component={IntraYearVolatilityPage} />
+        <Route path="/staying-invested" component={StayingInvested} />
+        <Route component={NotFound} />
+      </Switch>
+    </Layout>
   );
 }
 

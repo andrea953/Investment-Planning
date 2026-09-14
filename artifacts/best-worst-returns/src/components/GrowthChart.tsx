@@ -157,15 +157,28 @@ export default function GrowthChart({
   presets: Preset[];
 }) {
   const [logScale, setLogScale] = useState(true);
+  const [selectedStartYear, setSelectedStartYear] = useState<number | null>(null);
+
+  const availableStartYears = useMemo(
+    () => [...rows].sort((a, b) => a.year - b.year).map((row) => row.year),
+    [rows],
+  );
+
+  const effectiveStartYear =
+    selectedStartYear != null &&
+    availableStartYears.includes(selectedStartYear)
+      ? selectedStartYear
+      : (availableStartYears[0] ?? 0);
 
   const chartData = useMemo(() => {
     if (rows.length === 0) return [];
-    const sorted = [...rows].sort((a, b) => a.year - b.year);
+    const sorted = [...rows]
+      .sort((a, b) => a.year - b.year)
+      .filter((row) => row.year >= effectiveStartYear);
     const values: Record<string, number> = {};
     for (const p of presets) values[p.name] = 100;
-    const startYear = sorted[0]!.year - 1;
     const data: Array<Record<string, number>> = [
-      { year: startYear, ...values },
+      { year: effectiveStartYear - 1, ...values },
     ];
     for (const row of sorted) {
       for (const p of presets) {
@@ -178,7 +191,7 @@ export default function GrowthChart({
       data.push({ year: row.year, ...values });
     }
     return data;
-  }, [rows, presets]);
+  }, [rows, presets, effectiveStartYear]);
 
   const endValues = useMemo(() => {
     if (chartData.length === 0) return [];
@@ -190,20 +203,38 @@ export default function GrowthChart({
 
   if (chartData.length === 0) return null;
 
-  const startYear = chartData[0]!.year;
+  const startYear = effectiveStartYear;
   const endYear = chartData[chartData.length - 1]!.year;
 
   return (
     <div>
       <div className="flex items-center justify-between gap-3 flex-wrap mb-4">
         <p className="text-xs text-muted-foreground max-w-[560px]">
-          Growth of $100 invested in {startYear} for each profile, rebalanced
-          annually. Shaded bands mark major market events — hover the chart
-          during those years to see what happened. Drag the handles below the
-          chart to zoom into any downturn, then widen them again to see it in
-          context.
+          Growth of $100 invested at the beginning of {startYear} for each
+          profile, rebalanced annually. Shaded bands mark major market events —
+          hover the chart during those years to see what happened. Drag the
+          handles below the chart to zoom into any downturn, then widen them
+          again to see it in context.
         </p>
-        <div className="no-print flex gap-1.5">
+        <div className="no-print flex items-end gap-2 flex-wrap">
+          <label className="grid gap-1 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+            Start year
+            <select
+              value={effectiveStartYear}
+              onChange={(event) =>
+                setSelectedStartYear(Number(event.target.value))
+              }
+              className="h-7 min-w-[92px] rounded-md border border-input bg-background px-2 text-xs font-medium normal-case tracking-normal text-foreground shadow-sm outline-none focus:ring-2 focus:ring-ring"
+              aria-label="Long-term growth start year"
+              data-testid="select-growth-start-year"
+            >
+              {availableStartYears.map((year) => (
+                <option key={year} value={year}>
+                  {year}
+                </option>
+              ))}
+            </select>
+          </label>
           <Button
             size="sm"
             variant={logScale ? "default" : "outline"}
@@ -228,6 +259,7 @@ export default function GrowthChart({
       <div className="h-[420px] sm:h-[480px]">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart
+            key={effectiveStartYear}
             data={chartData}
             margin={{ top: 8, right: 12, bottom: 0, left: 8 }}
           >
@@ -311,7 +343,7 @@ export default function GrowthChart({
               {fmtDollars(e.value)}
             </div>
             <div className="text-[10px] text-muted-foreground">
-              value in {endYear} of $100 invested in {startYear}
+              value in {endYear} of $100 invested at the start of {startYear}
             </div>
           </div>
         ))}

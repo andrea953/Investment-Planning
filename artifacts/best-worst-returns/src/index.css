@@ -49,82 +49,83 @@
 }
 
 :root {
-  /* Modern Cents — clean dashboard palette aligned with HISA tracker */
-  --background: 230 40% 97%;
-  --foreground: 230 30% 18%;
-  --border: 230 25% 92%;
-  --input: 230 25% 92%;
-  --ring: 252 90% 67%;
-
+  /* Modern Cents — refined, calm, and reassuring for a financial planner vibe */
+  --background: 240 25% 98%; 
+  --foreground: 240 30% 15%;
+  
   --card: 0 0% 100%;
-  --card-foreground: 230 30% 18%;
-
+  --card-foreground: 240 30% 15%;
+  
   --popover: 0 0% 100%;
-  --popover-foreground: 230 30% 18%;
+  --popover-foreground: 240 30% 15%;
 
-  --primary: 252 80% 60%;
+  /* Derived from Modern Cents gradient (purple mid-point) */
+  --primary: 260 55% 55%; 
   --primary-foreground: 0 0% 100%;
 
-  --secondary: 230 40% 96%;
-  --secondary-foreground: 230 30% 18%;
+  --secondary: 260 20% 95%;
+  --secondary-foreground: 260 40% 30%;
 
-  --muted: 230 30% 95%;
-  --muted-foreground: 230 12% 50%;
+  --muted: 240 10% 92%;
+  --muted-foreground: 240 10% 45%;
 
-  --accent: 252 80% 96%;
-  --accent-foreground: 252 60% 35%;
+  --accent: 204 58% 92%;
+  --accent-foreground: 204 60% 30%;
 
-  --destructive: 0 70% 55%;
+  --destructive: 350 70% 55%;
   --destructive-foreground: 0 0% 100%;
 
-  --chart-1: 25 90% 78%;
-  --chart-2: 252 70% 72%;
-  --chart-3: 205 80% 72%;
-  --chart-4: 280 55% 78%;
-  --chart-5: 195 70% 68%;
+  --border: 240 15% 90%;
+  --input: 240 15% 90%;
+  --ring: 260 55% 55%;
 
-  --app-font-sans:
-    "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
-    "Helvetica Neue", Arial, sans-serif;
+  --chart-1: 260 55% 65%;
+  --chart-2: 204 58% 68%;
+  --chart-3: 20 80% 72%;
+  --chart-4: 330 50% 65%;
+  --chart-5: 160 45% 55%;
+
+  --app-font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --app-font-serif: "Georgia", "Times New Roman", serif;
-  --app-font-mono:
-    ui-monospace, SFMono-Regular, Menlo, "JetBrains Mono", monospace;
-  --radius: 0.5rem;
+  --app-font-mono: ui-monospace, SFMono-Regular, Menlo, "JetBrains Mono", monospace;
+  
+  --radius: 0.75rem;
 }
 
 .dark {
-  --background: 215 40% 8%;
-  --foreground: 42 30% 95%;
-  --border: 215 25% 22%;
-  --input: 215 25% 22%;
-  --ring: 38 70% 52%;
+  --background: 240 30% 6%;
+  --foreground: 240 20% 95%;
+  
+  --card: 240 25% 9%;
+  --card-foreground: 240 20% 95%;
+  
+  --popover: 240 25% 9%;
+  --popover-foreground: 240 20% 95%;
 
-  --card: 215 35% 12%;
-  --card-foreground: 42 30% 95%;
+  --primary: 260 55% 65%;
+  --primary-foreground: 240 30% 6%;
 
-  --popover: 215 35% 12%;
-  --popover-foreground: 42 30% 95%;
+  --secondary: 260 20% 15%;
+  --secondary-foreground: 260 20% 90%;
 
-  --primary: 38 70% 60%;
-  --primary-foreground: 215 40% 8%;
+  --muted: 240 10% 15%;
+  --muted-foreground: 240 10% 65%;
 
-  --secondary: 215 30% 16%;
-  --secondary-foreground: 42 30% 95%;
+  --accent: 204 58% 20%;
+  --accent-foreground: 204 58% 90%;
 
-  --muted: 215 30% 16%;
-  --muted-foreground: 215 15% 65%;
-
-  --accent: 38 70% 52%;
-  --accent-foreground: 215 40% 8%;
-
-  --destructive: 0 70% 55%;
+  --destructive: 350 60% 50%;
   --destructive-foreground: 0 0% 100%;
 
-  --chart-1: 38 70% 60%;
-  --chart-2: 0 65% 60%;
-  --chart-3: 145 50% 50%;
-  --chart-4: 270 40% 65%;
-  --chart-5: 30 70% 60%;
+  --border: 240 15% 15%;
+  --input: 240 15% 15%;
+  --ring: 260 55% 65%;
+
+  --chart-1: 260 55% 65%;
+  --chart-2: 204 58% 68%;
+  --chart-3: 20 80% 72%;
+  --chart-4: 330 50% 65%;
+  --chart-5: 160 45% 55%;
 }
 
 @layer base {
@@ -136,7 +137,7 @@
   }
 }
 
-/* Print styles for the infographic */
+/* Print styles */
 @media print {
   @page {
     size: letter portrait;
@@ -150,5 +151,12 @@
   }
   .print-break-inside-avoid {
     break-inside: avoid;
+  }
+  #sidebar {
+    display: none !important;
+  }
+  main {
+    padding: 0 !important;
+    margin: 0 !important;
   }
 }
