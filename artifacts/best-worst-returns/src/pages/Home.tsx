@@ -262,12 +262,13 @@ export default function Home() {
                   |
                 </span>
                 <h2 className="text-lg sm:text-2xl font-semibold text-foreground leading-tight">
-                  Best, Worst &amp; Average Returns
+                  Market Returns &amp; Investor Perspective
                 </h2>
               </div>
               <p className="mt-1 text-sm text-muted-foreground">
-                Interactive Canadian portfolio return history by holding period
-                — pick any asset mix and see how it would have performed.
+                Explore portfolio returns, long-term growth, market downturns,
+                recoveries, and the volatility investors experience along the
+                way.
               </p>
               {data && (
                 <div className="mt-2 flex items-center gap-2 flex-wrap">

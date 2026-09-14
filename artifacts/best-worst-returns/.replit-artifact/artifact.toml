@@ -1,6 +1,6 @@
 kind = "data-app"
 previewPath = "/"
-title = "Best/Worst Returns"
+title = "Market Returns & Investor Perspective"
 version = "1.0.0"
 id = "artifacts/best-worst-returns"
 router = "path"

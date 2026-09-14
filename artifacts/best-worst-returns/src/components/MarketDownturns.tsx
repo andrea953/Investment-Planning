@@ -1,4 +1,4 @@
-import { ArrowDownRight, CalendarClock, ExternalLink, TrendingUp } from "lucide-react";
+import { ArrowDownRight, CalendarClock, TrendingUp } from "lucide-react";
 
 type Downturn = {
   name: string;
@@ -31,15 +31,6 @@ export default function MarketDownturns() {
             are market downturns, not a list of formally dated recessions.
           </p>
         </div>
-        <a
-          href="https://my.freshplan.ca/content/.OGES"
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline"
-        >
-          View source infographic
-          <ExternalLink className="h-3 w-3" />
-        </a>
       </div>
 
       <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
