@@ -5,6 +5,7 @@ import { Slider } from "@/components/ui/slider";
 import { Printer, RefreshCw, Database, LineChart, TrendingUp } from "lucide-react";
 import GrowthChart from "@/components/GrowthChart";
 import MarketDownturns from "@/components/MarketDownturns";
+import IntraYearVolatility from "@/components/IntraYearVolatility";
 
 const logoUrl = `${import.meta.env.BASE_URL}logo.jpeg`;
 
@@ -506,6 +507,8 @@ export default function Home() {
             </section>
 
             <MarketDownturns />
+
+            <IntraYearVolatility />
           </>
         )}
 
