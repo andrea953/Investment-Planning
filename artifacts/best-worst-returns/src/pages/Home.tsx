@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { Printer, RefreshCw, Database, LineChart, TrendingUp } from "lucide-react";
 import GrowthChart from "@/components/GrowthChart";
+import MarketDownturns from "@/components/MarketDownturns";
 
 const logoUrl = `${import.meta.env.BASE_URL}logo.jpeg`;
 
@@ -503,6 +504,8 @@ export default function Home() {
               </div>
               <GrowthChart rows={rows} presets={PRESETS} />
             </section>
+
+            <MarketDownturns />
           </>
         )}
 
