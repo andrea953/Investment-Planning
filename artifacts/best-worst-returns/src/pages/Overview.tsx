@@ -72,7 +72,7 @@ export default function Overview() {
     <div className="animate-in fade-in duration-500">
       <header className="mb-10">
         <h1 className="text-3xl sm:text-4xl font-bold tracking-tight bg-gradient-to-r from-primary via-purple-500 to-blue-500 bg-clip-text text-transparent mb-3">
-          Welcome to your Market Returns Hub.
+          Welcome to Market Returns &amp; Investor Perspective.
         </h1>
         <p className="text-lg text-muted-foreground max-w-3xl leading-relaxed">
           Turn decades of complex market history into understandable, actionable insights. 

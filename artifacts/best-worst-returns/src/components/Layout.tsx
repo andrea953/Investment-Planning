@@ -41,7 +41,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         />
         <div className="font-bold tracking-tight text-foreground leading-tight">
           Modern Cents<br />
-          <span className="text-xs font-normal text-muted-foreground">Market Returns Hub</span>
+          <span className="text-xs font-normal text-muted-foreground">Market Returns &amp; Investor Perspective</span>
         </div>
       </div>
       
@@ -97,7 +97,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             alt="Modern Cents"
             className="h-8 w-8 rounded-md object-cover shadow-sm shrink-0"
           />
-          <span className="font-bold text-sm">Returns Hub</span>
+          <span className="font-bold text-sm">Market Returns &amp; Investor Perspective</span>
         </div>
         <Button variant="ghost" size="icon" onClick={() => setMobileMenuOpen(!mobileMenuOpen)} aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"} data-testid="button-mobile-menu">
           {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
