@@ -160,3 +160,46 @@
     margin: 0 !important;
   }
 }
+
+/* Investment fit quiz: calm editorial surfaces with a warm-paper accent. */
+.quiz-paper {
+  background:
+    radial-gradient(ellipse at 92% 0%, hsl(var(--accent) / 0.62), transparent 32rem),
+    linear-gradient(145deg, hsl(var(--card)), hsl(var(--background)));
+}
+
+.quiz-choice {
+  transition: transform 180ms ease, border-color 180ms ease, background-color 180ms ease;
+}
+
+.quiz-choice:hover {
+  transform: translateY(-2px);
+}
+
+.quiz-progress-fill {
+  transition: width 260ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quiz-choice,
+  .quiz-progress-fill {
+    transition: none;
+  }
+  .quiz-choice:hover {
+    transform: none;
+  }
+  .animate-in {
+    animation: none !important;
+  }
+}
+
+@media print {
+  .quiz-paper {
+    background: white !important;
+    border-color: #c9c9c9 !important;
+  }
+  .quiz-result,
+  .quiz-choice {
+    break-inside: avoid;
+  }
+}

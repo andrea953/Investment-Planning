@@ -5,6 +5,7 @@ import {
   ArrowDownRight, 
   Activity, 
   Clock,
+  Compass,
   ArrowRight
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -46,6 +47,13 @@ const MODULES = [
     description: "Understand why sharp intra-year drops are normal, even in positive calendar years.",
     icon: Activity,
     color: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
+  },
+  {
+    href: "/investment-quiz",
+    title: "Investment Fit Quiz",
+    description: "Reflect on how you like to invest and compare four common service models—without sharing personal financial details.",
+    icon: Compass,
+    color: "bg-teal-500/10 text-teal-700 dark:text-teal-400",
   },
 ];
 
@@ -99,7 +107,7 @@ export default function Overview() {
         {MODULES.map((mod, index) => {
           const Icon = mod.icon;
           return (
-            <Link key={mod.href} href={mod.href}>
+            <Link key={mod.href} href={mod.href} data-testid={`link-module-${mod.href.slice(1) || "overview"}`}>
               <div 
                 className="group relative flex flex-col h-full rounded-2xl border border-border bg-card p-6 shadow-sm hover:shadow-md transition-all duration-300 hover:border-primary/30 cursor-pointer"
                 style={{ animationDelay: `${index * 75}ms` }}

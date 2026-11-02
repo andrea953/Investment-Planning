@@ -10,6 +10,7 @@ import LongTermGrowthPage from "@/pages/LongTermGrowthPage";
 import MarketDownturnsPage from "@/pages/MarketDownturnsPage";
 import IntraYearVolatilityPage from "@/pages/IntraYearVolatilityPage";
 import StayingInvested from "@/pages/StayingInvested";
+import InvestmentQuiz from "@/pages/InvestmentQuiz";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -27,6 +28,7 @@ function Router() {
         <Route path="/downturns" component={MarketDownturnsPage} />
         <Route path="/volatility" component={IntraYearVolatilityPage} />
         <Route path="/staying-invested" component={StayingInvested} />
+        <Route path="/investment-quiz" component={InvestmentQuiz} />
         <Route component={NotFound} />
       </Switch>
     </Layout>

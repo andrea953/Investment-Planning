@@ -6,6 +6,7 @@ import {
   ArrowDownRight, 
   Activity, 
   Clock,
+  Compass,
   Menu,
   X
 } from "lucide-react";
@@ -19,6 +20,7 @@ const NAV_LINKS = [
   { href: "/downturns", label: "Market Downturns", icon: ArrowDownRight },
   { href: "/volatility", label: "Intra-Year Volatility", icon: Activity },
   { href: "/staying-invested", label: "Staying Invested", icon: Clock },
+  { href: "/investment-quiz", label: "Investment Fit Quiz", icon: Compass },
 ];
 
 const logoUrl = `${import.meta.env.BASE_URL}logo.jpeg`;
@@ -48,7 +50,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           const isActive = location === link.href;
           const Icon = link.icon;
           return (
-            <Link key={link.href} href={link.href} onClick={closeMenu}>
+            <Link key={link.href} href={link.href} onClick={closeMenu} data-testid={`link-nav-${link.href.slice(1) || "overview"}`}>
               <div
                 className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 cursor-pointer ${
                   isActive
@@ -69,6 +71,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           variant="outline" 
           className="w-full justify-center text-xs h-8 bg-background" 
           onClick={() => window.print()}
+          data-testid="button-print-page"
         >
           Print / Save PDF
         </Button>
@@ -96,7 +99,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           />
           <span className="font-bold text-sm">Returns Hub</span>
         </div>
-        <Button variant="ghost" size="icon" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
+        <Button variant="ghost" size="icon" onClick={() => setMobileMenuOpen(!mobileMenuOpen)} aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"} data-testid="button-mobile-menu">
           {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </Button>
       </div>
