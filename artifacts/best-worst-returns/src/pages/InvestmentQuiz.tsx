@@ -41,14 +41,14 @@ export default function InvestmentQuiz() {
           A Modern Cents learning tool
         </div>
         <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground mb-3">
-          What kind of investing support fits you?
+          Investment Management Quiz
         </h1>
         <p className="max-w-3xl text-base sm:text-lg text-muted-foreground leading-relaxed">
           A short reflection on how you like to make decisions, get support, and spend your time. Explore service models without sharing personal financial details.
         </p>
       </header>
 
-      <section className="quiz-paper rounded-3xl border border-border p-4 sm:p-8 lg:p-10 shadow-sm print-break-inside-avoid" aria-label="Investment support fit quiz">
+      <section className="quiz-paper rounded-3xl border border-border p-4 sm:p-8 lg:p-10 shadow-sm print-break-inside-avoid" aria-label="Investment Management Quiz">
         {!complete ? (
           <div className="max-w-3xl mx-auto">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
@@ -169,6 +169,11 @@ export default function InvestmentQuiz() {
                       </div>
                     </div>
                     <p className="text-sm leading-relaxed text-foreground/85 mb-5">{service.description}</p>
+                    <div className="mb-5 rounded-xl border border-border/70 bg-background/70 p-4">
+                      <h4 className="text-xs font-semibold uppercase tracking-wider text-foreground mb-2">Examples, not endorsements</h4>
+                      <p className="text-sm text-muted-foreground leading-relaxed">{service.examples}</p>
+                      <p className="mt-2 text-xs text-muted-foreground leading-relaxed">Providers may offer more than one type of service, and offerings can change. Check each firm’s current services and fees.</p>
+                    </div>
                     <div className="rounded-xl bg-secondary/60 p-4 mb-5">
                       <h4 className="text-xs font-semibold uppercase tracking-wider text-foreground mb-2">Why it came up</h4>
                       <ul className="space-y-2 text-sm text-muted-foreground">

@@ -18,6 +18,7 @@ export const SERVICES: Record<ServiceId, {
   title: string;
   short: string;
   description: string;
+  examples: string;
   tradeoff: string;
   questions: string[];
 }> = {
@@ -25,6 +26,7 @@ export const SERVICES: Record<ServiceId, {
     title: "DIY / self-directed investing",
     short: "You stay in the driver’s seat",
     description: "You choose and manage investments yourself. That can mean the most direct control and the lowest direct service cost.",
+    examples: "Interactive Brokers, Qtrade, Questrade, and Wealthsimple’s self-directed service.",
     tradeoff: "Research, investment decisions, monitoring, and emotional discipline all sit with you.",
     questions: [
       "What tools and research are included, and what costs are charged by the platform?",
@@ -35,6 +37,7 @@ export const SERVICES: Record<ServiceId, {
     title: "Robo-advisor",
     short: "Digital management, lighter-touch support",
     description: "A digital service generally manages and rebalances a portfolio automatically, with human support that may be limited or standardized.",
+    examples: "Questwealth and Wealthsimple Managed.",
     tradeoff: "It can be convenient and typically lower-cost than full-service advice, but support and customization vary.",
     questions: [
       "What does the automated service do, and what decisions remain mine?",
@@ -45,6 +48,7 @@ export const SERVICES: Record<ServiceId, {
     title: "Online portfolio manager",
     short: "Professional management through a digital relationship",
     description: "A portfolio is professionally managed through an online relationship. Some providers offer more portfolio choice and human access than a basic automated service.",
+    examples: "Justwealth and Modern Advisor.",
     tradeoff: "Fees, portfolio choices, and the amount of human support differ. Firms use labels such as “robo” and “online portfolio manager” differently; they are not definitive regulatory categories.",
     questions: [
       "Who makes portfolio decisions, and how much choice do I have?",
@@ -55,6 +59,7 @@ export const SERVICES: Record<ServiceId, {
     title: "Full-service financial advisor / AUM",
     short: "An ongoing personal relationship",
     description: "An advisor relationship may include investment management and coordination across broader financial planning needs. Fees are often based on assets managed.",
+    examples: "A traditional full-service advisor relationship where the fee is based on assets under management (AUM).",
     tradeoff: "More personal interaction and potentially broader planning generally come with higher cost. Compare the actual scope and all fees.",
     questions: [
       "Which planning services are included, and which are billed separately?",

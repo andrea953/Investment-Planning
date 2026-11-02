@@ -50,7 +50,7 @@ const MODULES = [
   },
   {
     href: "/investment-quiz",
-    title: "Investment Fit Quiz",
+    title: "Investment Management Quiz",
     description: "Reflect on how you like to invest and compare four common service models—without sharing personal financial details.",
     icon: Compass,
     color: "bg-teal-500/10 text-teal-700 dark:text-teal-400",

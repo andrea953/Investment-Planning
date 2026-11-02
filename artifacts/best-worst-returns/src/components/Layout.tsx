@@ -20,7 +20,7 @@ const NAV_LINKS = [
   { href: "/downturns", label: "Market Downturns", icon: ArrowDownRight },
   { href: "/volatility", label: "Intra-Year Volatility", icon: Activity },
   { href: "/staying-invested", label: "Staying Invested", icon: Clock },
-  { href: "/investment-quiz", label: "Investment Fit Quiz", icon: Compass },
+  { href: "/investment-quiz", label: "Investment Management Quiz", icon: Compass },
 ];
 
 const logoUrl = `${import.meta.env.BASE_URL}logo.jpeg`;
