@@ -1,0 +1,1 @@
+- [Catalog version detection](catalog-version-detection.md) — code generators may not detect runtime major versions from pnpm catalog dependencies.
