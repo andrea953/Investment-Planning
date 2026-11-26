@@ -130,17 +130,6 @@ export default function Overview() {
           );
         })}
 
-        <div className="rounded-2xl border border-border bg-secondary/50 p-6 shadow-sm flex flex-col justify-center items-center text-center">
-          <h3 className="text-base font-semibold text-foreground mb-2">
-            Need Personalized Advice?
-          </h3>
-          <p className="text-sm text-muted-foreground leading-relaxed mb-5">
-            This tool provides educational context. For a holistic financial plan tailored to your family's unique situation, consult your Modern Cents advisor.
-          </p>
-          <Button variant="default" className="w-full sm:w-auto shadow-sm">
-            Contact Planner
-          </Button>
-        </div>
       </div>
     </div>
   );
